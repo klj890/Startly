@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="dark light">
+  <title>Startly</title>
+</head>
+<body>
+  <svg class="svg-definitions" width="0" height="0" aria-hidden="true">
+    <symbol id="i-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06-2.83 2.83-.06-.06a1.7 1.7 0 0 0-1.88-.34 1.7 1.7 0 0 0-1.03 1.56V21h-4v-.08A1.7 1.7 0 0 0 8.96 19.4a1.7 1.7 0 0 0-1.88.34l-.06.06-2.83-2.83.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.56-1.03H3v-4h.08A1.7 1.7 0 0 0 4.6 8.94a1.7 1.7 0 0 0-.34-1.88l-.06-.06 2.83-2.83.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1.03-1.56V3h4v.08A1.7 1.7 0 0 0 15.06 4.6a1.7 1.7 0 0 0 1.88-.34l.06-.06 2.83 2.83-.06.06A1.7 1.7 0 0 0 19.4 9c.16.6.7 1 1.32 1H21v4h-.08c-.75 0-1.36.45-1.52 1Z"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></symbol>
+    <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-drag" viewBox="0 0 24 24"><path d="M9 5h.01M15 5h.01M9 12h.01M15 12h.01M9 19h.01M15 19h.01" stroke-width="3"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+    <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V4m0 0L7 9m5-5 5 5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
+    <symbol id="i-bookmark" viewBox="0 0 24 24"><path d="M6 4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18l-6-4-6 4Z"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></symbol>
+    <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 6a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/></symbol>
+    <symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></symbol>
+  </svg>
+
+  <div class="wallpaper" id="wallpaper" aria-hidden="true"></div>
+  <div class="wallpaper-overlay" id="wallpaper-overlay" aria-hidden="true"></div>
+
+  <main class="app" id="app" hidden>
+    <header class="topbar">
+      <div class="brand">
+        <img class="brand-mark" src="/icons/startly-32.png" alt="" width="40" height="40">
+        <div><div class="brand-name">Startly</div><div class="brand-tagline">MAKE A FRESH START</div></div>
+      </div>
+      <div class="top-actions">
+        <button class="ghost-button" id="manage-button" type="button" aria-pressed="false"><svg class="icon"><use href="#i-grid"/></svg><span>管理快捷方式</span></button>
+        <button class="icon-button" id="bookmarks-button" type="button" commandfor="bookmarks-popover" command="toggle-popover" aria-label="打开书签"><svg class="icon"><use href="#i-bookmark"/></svg></button>
+        <button class="icon-button" id="settings-button" type="button" aria-label="打开个性化设置"><svg class="icon"><use href="#i-settings"/></svg></button>
+      </div>
+    </header>
+
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="eyebrow">YOUR EVERYDAY SPACE</div>
+      <h1 id="hero-title">今天，从这里开始。</h1>
+      <p>常用网站与喜欢的背景，都在同一个地方。</p>
+    </section>
+
+    <search class="web-search">
+      <div class="search-heading"><label class="visually-hidden" id="search-label" for="search-query">网页搜索</label><span class="search-hint">Enter 搜索 · ⌘ Enter 新标签页</span></div>
+      <form class="search-form" id="web-search-form" action="https://www.google.com/search" method="get" aria-labelledby="search-label">
+        <svg class="icon search-leading-icon" aria-hidden="true"><use href="#i-search"/></svg>
+        <input id="search-query" name="q" type="search" placeholder="搜索网页…" required maxlength="500" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="search">
+        <label class="visually-hidden" for="search-engine">搜索引擎</label>
+        <select class="search-engine" id="search-engine" name="engine">
+          <button type="button"><selectedcontent></selectedcontent></button>
+          <option value="google">Google</option>
+          <option value="bing">Bing</option>
+          <option value="baidu">百度</option>
+        </select>
+        <button class="search-submit" id="search-submit" type="submit" aria-label="搜索"><svg class="icon" aria-hidden="true"><use href="#i-arrow-right"/></svg></button>
+      </form>
+    </search>
+
+    <section class="shortcuts" aria-labelledby="shortcuts-title">
+      <div class="section-heading">
+        <div class="section-title"><h2 id="shortcuts-title">快捷方式</h2><span id="shortcut-count">0 个网站</span></div>
+        <div class="section-hint" id="ordering-hint" hidden><svg class="icon"><use href="#i-drag"/></svg>拖拽卡片调整顺序</div>
+      </div>
+      <div class="shortcut-grid" id="shortcut-grid">
+        <button class="shortcut add-shortcut" id="add-button" type="button">
+          <span class="site-icon"><svg class="icon"><use href="#i-plus"/></svg></span>
+          <span class="site-meta"><span class="site-name">添加网站</span><span class="site-url">保存一个新的快捷方式</span></span>
+        </button>
+      </div>
+      <p class="limit-note" id="limit-note" hidden>最多保存 100 个网站，请删除不再使用的快捷方式。</p>
+      <footer class="page-footer"><span class="privacy"><svg class="icon"><use href="#i-lock"/></svg>数据保存在本地，只属于你</span><span class="page-number">STARTLY · 01</span></footer>
+    </section>
+  </main>
+
+  <section class="bookmarks-popover" id="bookmarks-popover" popover="auto" aria-labelledby="bookmarks-title">
+    <header class="bookmark-header">
+      <button class="close-button" id="bookmark-back" type="button" aria-label="返回上一级" hidden><svg class="icon"><use href="#i-back"/></svg></button>
+      <h2 id="bookmarks-title">书签栏</h2>
+      <button class="close-button" type="button" commandfor="bookmarks-popover" command="hide-popover" aria-label="关闭书签"><svg class="icon"><use href="#i-close"/></svg></button>
+    </header>
+    <label class="bookmark-search"><svg class="icon"><use href="#i-search"/></svg><input id="bookmark-search" type="search" placeholder="搜索书签名称或网址" aria-label="搜索书签" autocomplete="off"></label>
+    <p class="bookmark-status" id="bookmark-status" role="status" hidden></p>
+    <ul class="bookmark-list" id="bookmark-list"></ul>
+    <footer class="bookmark-footer"><button class="text-button" id="open-bookmark-manager" type="button">打开书签管理器</button><span>⌘ + 点击可在新标签页打开</span></footer>
+  </section>
+
+  <dialog class="settings-dialog" id="settings-dialog" aria-labelledby="settings-title">
+    <div class="panel-header">
+      <div><div class="panel-kicker">PERSONALIZE</div><h2 id="settings-title">让这里更像你</h2><p>选择喜欢的背景，调整页面氛围。</p></div>
+      <button class="close-button" id="close-settings" type="button" aria-label="关闭个性化设置"><svg class="icon"><use href="#i-close"/></svg></button>
+    </div>
+    <div class="panel-content">
+      <section class="setting-section">
+        <div class="setting-label">外观<span>可随系统自动切换</span></div>
+        <div class="segmented" aria-label="外观模式">
+          <button class="segment" type="button" data-theme-choice="system" aria-pressed="true">跟随系统</button>
+          <button class="segment" type="button" data-theme-choice="light" aria-pressed="false">浅色</button>
+          <button class="segment" type="button" data-theme-choice="dark" aria-pressed="false">深色</button>
+        </div>
+      </section>
+      <section class="setting-section">
+        <div class="setting-label">原新标签页<span>从 Chrome 导入</span></div>
+        <button class="upload-button" id="sync-default-sites" type="button"><svg class="icon"><use href="#i-plus"/></svg>同步默认标签收藏</button>
+        <p class="upload-note">读取 Chrome 常用网站，已存在的网站会自动跳过</p>
+      </section>
+      <section class="setting-section">
+        <div class="setting-label">页面背景<span>内置 6 款</span></div>
+        <div class="background-grid">
+          <label class="background-option"><input type="radio" name="background" value="morning-forest" checked><span class="background-thumb preset-morning-forest"><span class="selected-check"><svg class="icon"><use href="#i-check"/></svg></span></span><span class="background-name">晨雾森林</span></label>
+          <label class="background-option"><input type="radio" name="background" value="sunset"><span class="background-thumb preset-sunset"><span class="selected-check"><svg class="icon"><use href="#i-check"/></svg></span></span><span class="background-name">落日余温</span></label>
+          <label class="background-option"><input type="radio" name="background" value="coast"><span class="background-thumb preset-coast"><span class="selected-check"><svg class="icon"><use href="#i-check"/></svg></span></span><span class="background-name">静谧海岸</span></label>
+          <label class="background-option"><input type="radio" name="background" value="oat"><span class="background-thumb preset-oat"><span class="selected-check"><svg class="icon"><use href="#i-check"/></svg></span></span><span class="background-name">燕麦拿铁</span></label>
+          <label class="background-option"><input type="radio" name="background" value="dusk"><span class="background-thumb preset-dusk"><span class="selected-check"><svg class="icon"><use href="#i-check"/></svg></span></span><span class="background-name">薄暮紫</span></label>
+          <label class="background-option"><input type="radio" name="background" value="ink"><span class="background-thumb preset-ink"><span class="selected-check"><svg class="icon"><use href="#i-check"/></svg></span></span><span class="background-name">极简墨黑</span></label>
+        </div>
+      </section>
+      <section class="setting-section">
+        <div class="setting-label">自己的风景</div>
+        <input class="visually-hidden" id="background-file" type="file" accept="image/png,image/jpeg,image/webp">
+        <button class="upload-button" id="upload-background" type="button"><svg class="icon"><use href="#i-upload"/></svg>上传本地图片</button>
+        <p class="upload-note">支持 JPG、PNG、WebP，最大 10 MB，图片仅保存在本地</p>
+      </section>
+      <section class="setting-section">
+        <div class="setting-label">填充方式</div>
+        <div class="segmented" aria-label="背景填充方式"><button class="segment active" type="button" data-fit="cover" aria-pressed="true">覆盖</button><button class="segment" type="button" data-fit="contain" aria-pressed="false">适应</button><button class="segment" type="button" data-fit="tile" aria-pressed="false">平铺</button></div>
+      </section>
+      <section class="setting-section">
+        <label class="setting-label" for="overlay-range">背景遮罩<span>提升文字可读性</span></label>
+        <div class="range-row"><input id="overlay-range" type="range" min="0" max="70" value="24"><output class="range-value" id="range-value" for="overlay-range">自动</output></div>
+        <p class="range-note">轻轻调整明暗，让快捷方式始终清晰。</p>
+      </section>
+    </div>
+    <div class="panel-footer"><button class="text-button" id="reset-settings" type="button">恢复默认</button><button class="primary-button" id="done-settings" type="button">完成</button></div>
+  </dialog>
+
+  <dialog class="shortcut-dialog" id="shortcut-dialog" aria-labelledby="shortcut-dialog-title">
+    <div class="dialog-header">
+      <div><div class="panel-kicker">CUSTOMIZE SHORTCUT</div><h2 id="shortcut-dialog-title">添加快捷方式</h2><p id="shortcut-dialog-description">保存常用网站，图标会一并保存在本地。</p></div>
+      <button class="close-button" id="close-shortcut" type="button" aria-label="关闭快捷方式弹窗"><svg class="icon"><use href="#i-close"/></svg></button>
+    </div>
+    <form id="shortcut-form" novalidate>
+      <div class="dialog-body">
+        <div class="icon-editor">
+          <div class="site-icon fallback-icon" id="icon-preview" aria-hidden="true">S</div>
+          <div><strong>网站图标</strong><p id="icon-status">输入网址后可自动获取，也可以手动上传。</p><button class="small-button" id="upload-icon" type="button">上传图标</button> <button class="small-button" id="refresh-icon" type="button">重新获取</button><input class="visually-hidden" id="icon-file" type="file" accept="image/png,image/jpeg,image/webp"></div>
+        </div>
+        <label class="field"><span>网站名称</span><input id="site-name" name="name" maxlength="80" autocomplete="off" autofocus required><small class="field-error" id="name-error"></small></label>
+        <label class="field"><span>网站地址</span><input id="site-url" name="url" type="url" maxlength="2048" placeholder="https://example.com" required><small class="field-note">仅支持 HTTP 或 HTTPS 地址</small><small class="field-error" id="url-error"></small></label>
+      </div>
+      <div class="dialog-footer"><button class="danger-button" id="delete-shortcut" type="button" hidden>删除快捷方式</button><div class="dialog-actions"><button class="secondary-button" id="move-back" type="button" hidden>前移</button><button class="secondary-button" id="move-forward" type="button" hidden>后移</button><button class="secondary-button" id="cancel-shortcut" type="button">取消</button><button class="primary-button" id="save-shortcut" type="submit">保存</button></div></div>
+    </form>
+  </dialog>
+
+  <dialog class="confirm-dialog" id="confirm-dialog" aria-labelledby="confirm-title">
+    <div class="dialog-header"><div><h2 id="confirm-title">删除这个快捷方式？</h2><p id="confirm-description">此操作会同时删除本地保存的网站图标。</p></div></div>
+    <div class="dialog-footer"><span></span><div class="dialog-actions"><button class="secondary-button" id="keep-shortcut" type="button" autofocus>保留</button><button class="danger-confirm" id="confirm-delete" type="button">删除</button></div></div>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+  <script type="module" src="/src/newtab/main.ts"></script>
+</body>
+</html>

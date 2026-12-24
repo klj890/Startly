@@ -1,0 +1,9 @@
+node_modules/
+dist/
+.superpowers/
+.chrome-*/
+design/.chrome-profile/
+.DS_Store
+*.log
+*.pem
+*.crx

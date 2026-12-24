@@ -1,0 +1,489 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Startly · UI 设计稿</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", "Microsoft YaHei", sans-serif;
+      --ink: #f4f7ef;
+      --muted: #a8b2a6;
+      --paper: #202923;
+      --line: #3b463e;
+      --accent: #d9f99d;
+      --accent-dark: #d9f99d;
+      --text-primary: #f4f7ef;
+      --text-secondary: rgba(244, 247, 239, .68);
+      --surface-card: rgba(18, 45, 40, .32);
+      --surface-panel: #202923;
+      --border-subtle: rgba(255, 255, 255, .18);
+      --focus-ring: #d9f99d;
+      --panel-control: #2b352e;
+      --panel-soft: #303a32;
+      --button-bg: #d9f99d;
+      --button-text: #263d1c;
+    }
+
+    * { box-sizing: border-box; }
+    body { margin: 0; min-width: 320px; background: #183d39; color: #fff; }
+    button, input { font: inherit; }
+    button { cursor: pointer; }
+    button, a, input { -webkit-tap-highlight-color: transparent; }
+    button:focus-visible, a:focus-visible, input:focus-visible {
+      outline: 3px solid #d9f99d;
+      outline-offset: 3px;
+    }
+    .capture *, .capture *::before, .capture *::after { transition: none !important; animation: none !important; }
+    .icon { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+
+    .wallpaper { position: fixed; inset: 0; overflow: hidden; background: #315d55; }
+    .wallpaper svg { display: block; width: 100%; height: 100%; }
+    .wallpaper::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, rgba(8, 30, 29, .12), rgba(8, 25, 24, .36));
+      pointer-events: none;
+    }
+
+    .app { position: relative; min-height: 100svh; padding: 28px 42px 34px; }
+    .topbar { display: flex; align-items: center; justify-content: space-between; gap: 24px; }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-mark {
+      display: grid;
+      place-items: center;
+      width: 40px;
+      height: 40px;
+      border: 1px solid rgba(255,255,255,.28);
+      border-radius: 13px;
+      background: rgba(255,255,255,.13);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.14);
+      backdrop-filter: blur(18px);
+    }
+    .brand-mark svg { width: 24px; height: 24px; }
+    .brand-name { font-size: 21px; font-weight: 650; letter-spacing: -.4px; }
+    .brand-tagline { margin-top: 2px; color: rgba(255,255,255,.58); font-size: 10px; letter-spacing: 1.8px; }
+    .top-actions { display: flex; align-items: center; gap: 10px; }
+    .ghost-button, .icon-button {
+      border: 1px solid rgba(255,255,255,.23);
+      color: #fff;
+      background: rgba(255,255,255,.12);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.1);
+      backdrop-filter: blur(20px);
+    }
+    .ghost-button { display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 16px; border-radius: 14px; font-size: 13px; }
+    .icon-button { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border-radius: 14px; }
+    .ghost-button:hover, .icon-button:hover { background: rgba(255,255,255,.19); }
+
+    .hero { max-width: 1120px; margin: 74px auto 40px; }
+    .eyebrow { display: flex; align-items: center; gap: 9px; margin-bottom: 16px; color: rgba(255,255,255,.67); font-size: 11px; font-weight: 600; letter-spacing: 2.4px; }
+    .eyebrow::before { content: ""; width: 23px; height: 1px; background: var(--accent); }
+    h1 { margin: 0; font-size: clamp(36px, 4vw, 52px); font-weight: 550; line-height: 1.16; letter-spacing: -2px; }
+    .hero p { margin: 15px 0 0; color: rgba(255,255,255,.7); font-size: 15px; letter-spacing: .4px; }
+
+    .shortcuts { max-width: 1120px; margin: 0 auto; }
+    .section-heading { display: flex; align-items: end; justify-content: space-between; margin-bottom: 17px; }
+    .section-title { display: flex; align-items: baseline; gap: 10px; }
+    .section-title h2 { margin: 0; font-size: 16px; font-weight: 600; }
+    .section-title span { color: rgba(255,255,255,.56); font-size: 12px; }
+    .section-hint { display: flex; align-items: center; gap: 6px; color: rgba(255,255,255,.55); font-size: 11px; }
+    .section-hint .icon { width: 15px; height: 15px; }
+    .shortcut-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 15px; }
+    .shortcut {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 15px;
+      min-height: 116px;
+      padding: 20px;
+      border: 1px solid rgba(255,255,255,.23);
+      border-radius: 22px;
+      background: linear-gradient(135deg, rgba(255,255,255,.18), rgba(255,255,255,.09));
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.13), 0 14px 30px rgba(10,30,27,.08);
+      backdrop-filter: blur(24px);
+      transition: transform .2s ease, background .2s ease;
+    }
+    .shortcut:hover { transform: translateY(-3px); background: rgba(255,255,255,.2); }
+    .site-icon { display: grid; place-items: center; flex: none; width: 50px; height: 50px; border-radius: 15px; box-shadow: 0 6px 16px rgba(0,0,0,.16), inset 0 1px 0 rgba(255,255,255,.2); font-size: 18px; font-weight: 700; }
+    .site-icon svg { width: 28px; height: 28px; }
+    .github { background: #24292f; color: #fff; }
+    .youtube { background: #ff0033; }
+    .figma { background: #fff; }
+    .notion { background: #fff; color: #171717; font-family: Georgia, serif; font-size: 27px; border: 2px solid #171717; }
+    .chatgpt { background: #10a37f; color: #fff; }
+    .bilibili { background: #fb7299; color: #fff; }
+    .gmail { background: #fff; }
+    .site-meta { min-width: 0; }
+    .site-name { display: block; margin-bottom: 6px; font-size: 15px; font-weight: 550; }
+    .site-url { display: block; overflow: hidden; color: rgba(255,255,255,.56); font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
+    .more-button { position: absolute; top: 12px; right: 12px; display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 9px; background: transparent; color: rgba(255,255,255,.58); }
+    .more-button:hover { background: rgba(255,255,255,.12); color: #fff; }
+    .more-button .icon { width: 17px; height: 17px; }
+    .add-shortcut { border-style: dashed; background: rgba(255,255,255,.055); color: #fff; text-align: left; }
+    .add-shortcut:hover { background: rgba(255,255,255,.12); }
+    .add-shortcut .site-icon { border: 1px solid rgba(255,255,255,.25); background: rgba(255,255,255,.09); box-shadow: none; }
+    .add-shortcut .site-name { margin: 0 0 5px; }
+    .add-shortcut .site-url { color: rgba(255,255,255,.5); }
+
+    .page-footer { display: flex; align-items: center; justify-content: space-between; max-width: 1120px; margin: 34px auto 0; color: rgba(255,255,255,.46); font-size: 11px; }
+    .privacy { display: flex; align-items: center; gap: 6px; }
+    .privacy .icon { width: 14px; height: 14px; }
+    .page-number { letter-spacing: 1.6px; }
+
+    .drawer-backdrop { position: fixed; inset: 0; visibility: hidden; background: rgba(7,20,18,.28); opacity: 0; backdrop-filter: blur(2px); transition: opacity .25s ease, visibility .25s; }
+    .settings-panel {
+      position: fixed;
+      inset-block: 18px;
+      inset-inline-end: 18px;
+      display: flex;
+      flex-direction: column;
+      width: min(400px, calc(100vw - 36px));
+      overflow: hidden;
+      border: 1px solid rgba(255,255,255,.8);
+      border-radius: 28px;
+      background: var(--paper);
+      color: var(--ink);
+      box-shadow: -20px 0 80px rgba(5,25,22,.25);
+      opacity: 0;
+      transform: translateX(calc(100% + 32px));
+      transition: transform .3s ease, opacity .3s ease;
+    }
+    body[data-view="settings"] .drawer-backdrop { visibility: visible; opacity: 1; }
+    body[data-view="settings"] .settings-panel { opacity: 1; transform: translateX(0); }
+    .panel-header { display: flex; align-items: flex-start; justify-content: space-between; padding: 28px 28px 22px; }
+    .panel-kicker { margin-bottom: 7px; color: #8a9085; font-size: 10px; font-weight: 650; letter-spacing: 1.8px; }
+    .panel-header h2 { margin: 0; font-size: 25px; font-weight: 650; letter-spacing: -.8px; }
+    .panel-header p { margin: 7px 0 0; color: var(--muted); font-size: 12px; }
+    .close-button { display: grid; place-items: center; width: 36px; height: 36px; padding: 0; border: 1px solid var(--line); border-radius: 12px; background: #fff; color: #555b52; }
+    .close-button:hover { background: #eceee7; }
+    .panel-content { flex: 1; padding: 0 28px 24px; overflow-y: auto; overscroll-behavior: contain; }
+    .setting-section { padding: 18px 0; border-top: 1px solid var(--line); }
+    .setting-label { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; font-size: 13px; font-weight: 600; }
+    .setting-label span { color: #90968c; font-size: 11px; font-weight: 400; }
+    .background-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    .background-option { position: relative; display: block; cursor: pointer; }
+    .background-option input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+    .background-thumb { position: relative; display: block; aspect-ratio: 1.35; overflow: hidden; border: 2px solid transparent; border-radius: 14px; background: var(--swatch); box-shadow: inset 0 0 0 1px rgba(0,0,0,.05); }
+    .background-thumb::after { content: ""; position: absolute; inset: 0; background: var(--detail, linear-gradient(145deg, transparent, rgba(0,0,0,.14))); }
+    .background-option input:checked + .background-thumb { border-color: #526a39; box-shadow: 0 0 0 2px var(--paper), 0 0 0 4px #526a39; }
+    .background-option input:focus-visible + .background-thumb { outline: 3px solid #526a39; outline-offset: 3px; }
+    .selected-check { position: absolute; right: 7px; bottom: 7px; z-index: 1; display: none; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: #fff; color: #334626; box-shadow: 0 2px 8px rgba(0,0,0,.16); }
+    .selected-check .icon { width: 12px; height: 12px; stroke-width: 2.4; }
+    .background-option input:checked + .background-thumb .selected-check { display: grid; }
+    .background-name { display: block; margin-top: 8px; color: #676d63; font-size: 10px; text-align: center; }
+    .upload-button { display: flex; align-items: center; justify-content: center; gap: 9px; width: 100%; min-height: 46px; border: 1px dashed #c5cbbd; border-radius: 13px; background: #fff; color: #4d5549; font-size: 12px; }
+    .upload-button:hover { border-color: #81936f; background: #fbfcf8; }
+    .upload-note { margin: 9px 0 0; color: #92988e; font-size: 10px; text-align: center; }
+    .segmented { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 4px; border-radius: 13px; background: #e8ebe3; }
+    .segment { min-height: 34px; border: 0; border-radius: 9px; background: transparent; color: #737a6e; font-size: 11px; }
+    .segment.active { background: #fff; color: #2f392b; font-weight: 600; box-shadow: 0 2px 8px rgba(31,48,27,.07); }
+    .range-row { display: flex; align-items: center; gap: 12px; }
+    .range-row input { width: 100%; accent-color: #5d7446; }
+    .range-value { min-width: 42px; padding: 5px 7px; border-radius: 8px; background: #e8ebe3; color: #55604e; font-size: 11px; text-align: center; }
+    .range-note { margin: 9px 0 0; color: #92988e; font-size: 10px; }
+    .panel-footer { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 18px 28px 22px; border-top: 1px solid var(--line); background: rgba(246,247,242,.94); }
+    .text-button { border: 0; background: transparent; color: #70776c; font-size: 12px; }
+    .primary-button { min-height: 42px; padding: 0 22px; border: 0; border-radius: 13px; background: var(--accent-dark); color: #efffdf; font-size: 12px; font-weight: 600; }
+    .primary-button:hover { background: #36532a; }
+
+    dialog {
+      width: min(520px, calc(100vw - 36px));
+      max-height: calc(100svh - 48px);
+      padding: 0;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      border: 1px solid rgba(255,255,255,.8);
+      border-radius: 28px;
+      background: var(--paper);
+      color: var(--ink);
+      box-shadow: 0 32px 100px rgba(5,20,18,.35);
+    }
+    dialog::backdrop { overflow: hidden; overscroll-behavior: contain; background: rgba(6,23,20,.48); backdrop-filter: blur(7px); }
+    .dialog-header { display: flex; align-items: flex-start; justify-content: space-between; padding: 27px 28px 22px; }
+    .dialog-header h2 { margin: 0; font-size: 24px; letter-spacing: -.7px; }
+    .dialog-header p { margin: 7px 0 0; color: var(--muted); font-size: 12px; }
+    .dialog-body { padding: 0 28px 24px; }
+    .icon-editor { display: flex; align-items: center; gap: 16px; margin-bottom: 22px; padding: 16px; border: 1px solid var(--line); border-radius: 17px; background: #fff; }
+    .icon-editor .site-icon { width: 54px; height: 54px; }
+    .icon-editor strong { display: block; margin-bottom: 5px; font-size: 12px; }
+    .icon-editor p { margin: 0 0 9px; color: #8a9085; font-size: 10px; }
+    .small-button { min-height: 29px; padding: 0 10px; border: 1px solid #d7dcd1; border-radius: 8px; background: #f8f9f5; color: #50584b; font-size: 10px; }
+    .field { display: block; margin-top: 16px; }
+    .field > span { display: block; margin-bottom: 8px; color: #545b50; font-size: 12px; font-weight: 600; }
+    .field input { width: 100%; height: 45px; padding: 0 13px; border: 1px solid #d9ded4; border-radius: 12px; background: #fff; color: var(--ink); font-size: 12px; }
+    .field input:focus { border-color: #71875b; }
+    .field-note { display: block; margin-top: 7px; color: #91978d; font-size: 10px; }
+    .dialog-footer { display: flex; align-items: center; justify-content: space-between; padding: 18px 28px 23px; border-top: 1px solid var(--line); }
+    .danger-button { border: 0; background: transparent; color: #b05248; font-size: 11px; }
+    .dialog-actions { display: flex; gap: 9px; }
+    .secondary-button { min-height: 42px; padding: 0 17px; border: 1px solid #d8ddd2; border-radius: 13px; background: #fff; color: #596052; font-size: 12px; }
+
+    :root[data-theme="light"] {
+      color-scheme: light;
+      --ink: #20231f;
+      --muted: #72776f;
+      --paper: #f6f7f2;
+      --line: #dfe2da;
+      --text-primary: #20231f;
+      --text-secondary: #586257;
+      --surface-card: rgba(255, 255, 255, .58);
+      --surface-panel: #f6f7f2;
+      --border-subtle: rgba(32, 35, 31, .16);
+      --focus-ring: #405c25;
+      --panel-control: #fff;
+      --panel-soft: #e8ebe3;
+      --button-bg: #263d1c;
+      --button-text: #efffdf;
+    }
+    body { color: var(--text-primary); }
+    button:focus-visible, a:focus-visible, input:focus-visible { outline-color: var(--focus-ring); }
+    .ghost-button, .icon-button { border-color: var(--border-subtle); color: var(--text-primary); background: var(--surface-card); }
+    .hero p, .eyebrow, .section-title span, .section-hint, .site-url, .page-footer, .more-button { color: var(--text-secondary); }
+    .shortcut { border-color: var(--border-subtle); background: var(--surface-card); }
+    .shortcut:hover { background: var(--surface-card); filter: brightness(1.06); }
+    .settings-panel, dialog { background: var(--surface-panel); color: var(--ink); }
+    .close-button, .upload-button, .icon-editor, .field input, .secondary-button { border-color: var(--line); background: var(--panel-control); color: var(--ink); }
+    .close-button:hover, .upload-button:hover { background: var(--panel-soft); }
+    .segmented, .range-value { background: var(--panel-soft); }
+    .segment { color: var(--muted); }
+    .segment.active { background: var(--panel-control); color: var(--ink); }
+    .small-button { border-color: var(--line); background: var(--panel-soft); color: var(--ink); }
+    .panel-footer { background: var(--paper); }
+    .primary-button { background: var(--button-bg); color: var(--button-text); }
+    .primary-button:hover { filter: brightness(1.08); }
+    .panel-header p, .dialog-header p, .upload-note, .range-note, .field-note, .icon-editor p { color: var(--muted); }
+    .theme-control { margin-bottom: 4px; }
+    :root[data-theme="light"] .wallpaper::after { background: linear-gradient(180deg, rgba(242,245,229,.24), rgba(233,239,220,.48)); }
+    :root[data-theme="light"] .brand-tagline, :root[data-theme="light"] .add-shortcut .site-url { color: #4f5d51; }
+    :root[data-theme="light"] .add-shortcut { background: rgba(255,255,255,.28); }
+    :root[data-theme="dark"] .wallpaper::after { background: linear-gradient(180deg, rgba(8,30,29,.18), rgba(8,25,24,.44)); }
+
+    @media (max-width: 800px) {
+      .app { padding: 22px; }
+      .hero { margin-top: 54px; }
+      .shortcut-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .page-number { display: none; }
+    }
+    @media (max-width: 480px) {
+      .brand-tagline, .ghost-button span, .section-hint { display: none; }
+      .ghost-button { width: 44px; padding: 0; justify-content: center; }
+      .shortcut-grid { grid-template-columns: 1fr; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body data-view="home">
+  <svg width="0" height="0" aria-hidden="true" style="position:absolute">
+    <symbol id="i-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06-2.83 2.83-.06-.06a1.7 1.7 0 0 0-1.88-.34 1.7 1.7 0 0 0-1.03 1.56V21h-4v-.08A1.7 1.7 0 0 0 8.96 19.4a1.7 1.7 0 0 0-1.88.34l-.06.06-2.83-2.83.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.56-1.03H3v-4h.08A1.7 1.7 0 0 0 4.6 8.94a1.7 1.7 0 0 0-.34-1.88l-.06-.06 2.83-2.83.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1.03-1.56V3h4v.08A1.7 1.7 0 0 0 15.06 4.6a1.7 1.7 0 0 0 1.88-.34l.06-.06 2.83 2.83-.06.06A1.7 1.7 0 0 0 19.4 9c.16.6.7 1 1.32 1H21v4h-.08c-.75 0-1.36.45-1.52 1Z"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></symbol>
+    <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-drag" viewBox="0 0 24 24"><path d="M9 5h.01M15 5h.01M9 12h.01M15 12h.01M9 19h.01M15 19h.01" stroke-width="3"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+    <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V4m0 0L7 9m5-5 5 5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
+    <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></symbol>
+  </svg>
+
+  <div class="wallpaper" aria-hidden="true">
+    <svg viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice">
+      <defs>
+        <linearGradient id="sky" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#b8cbb4"/><stop offset=".42" stop-color="#7ca297"/><stop offset="1" stop-color="#294f4a"/></linearGradient>
+        <radialGradient id="sun"><stop stop-color="#ffe8b5"/><stop offset=".48" stop-color="#f5d6a2" stop-opacity=".85"/><stop offset="1" stop-color="#f5d6a2" stop-opacity="0"/></radialGradient>
+        <linearGradient id="mountainBack" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#64877b"/><stop offset="1" stop-color="#3b655d"/></linearGradient>
+        <linearGradient id="mountainFront" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#355e55"/><stop offset="1" stop-color="#173e39"/></linearGradient>
+        <filter id="blur40"><feGaussianBlur stdDeviation="40"/></filter>
+        <filter id="blur70"><feGaussianBlur stdDeviation="70"/></filter>
+      </defs>
+      <rect width="1440" height="900" fill="url(#sky)"/>
+      <circle cx="1090" cy="155" r="240" fill="url(#sun)" filter="url(#blur40)"/>
+      <circle cx="170" cy="130" r="170" fill="#d5e5c6" opacity=".2" filter="url(#blur70)"/>
+      <path d="M-100 570 160 310 330 480 535 255 820 570Z" fill="#729489" opacity=".48" filter="url(#blur40)"/>
+      <path d="M520 580 810 280 1035 475 1250 300 1530 590Z" fill="url(#mountainBack)" opacity=".7"/>
+      <path d="M-100 720 190 490 405 610 675 390 965 670 1210 455 1540 690V940H-100Z" fill="url(#mountainFront)" opacity=".78"/>
+      <path d="M0 735c245-105 390 30 630-35s340-30 460 35 250-20 390-45v230H0Z" fill="#173e39" opacity=".76"/>
+      <ellipse cx="790" cy="650" rx="650" ry="95" fill="#d7e3ce" opacity=".12" filter="url(#blur70)"/>
+    </svg>
+  </div>
+
+  <main class="app">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 28 28"><path d="M6 17.5C6 10.6 10.6 6 17.5 6H22v4.5C22 17.4 17.4 22 10.5 22H6v-4.5Z" fill="#d9f99d"/><path d="M6 22c2.8-6 6.7-9.3 12-12" fill="none" stroke="#244b3f" stroke-width="2" stroke-linecap="round"/></svg>
+        </div>
+        <div><div class="brand-name">Startly</div><div class="brand-tagline">MAKE A FRESH START</div></div>
+      </div>
+      <div class="top-actions">
+        <button class="ghost-button" id="manage-button" type="button"><svg class="icon"><use href="#i-grid"/></svg><span>管理快捷方式</span></button>
+        <button class="icon-button" id="settings-button" type="button" aria-label="打开个性化设置"><svg class="icon"><use href="#i-settings"/></svg></button>
+      </div>
+    </header>
+
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="eyebrow">YOUR EVERYDAY SPACE</div>
+      <h1 id="hero-title">今天，从这里开始。</h1>
+      <p>常用网站与喜欢的背景，都在同一个地方。</p>
+    </section>
+
+    <section class="shortcuts" aria-labelledby="shortcuts-title">
+      <div class="section-heading">
+        <div class="section-title"><h2 id="shortcuts-title">快捷方式</h2><span>7 个网站</span></div>
+        <div class="section-hint"><svg class="icon"><use href="#i-drag"/></svg>拖拽卡片调整顺序</div>
+      </div>
+      <div class="shortcut-grid">
+        <article class="shortcut">
+          <div class="site-icon github" aria-hidden="true">GH</div>
+          <div class="site-meta"><span class="site-name">GitHub</span><span class="site-url">github.com</span></div>
+          <button class="more-button edit-shortcut" type="button" aria-label="编辑 GitHub"><svg class="icon"><use href="#i-more"/></svg></button>
+        </article>
+        <article class="shortcut">
+          <div class="site-icon youtube" aria-hidden="true"><svg viewBox="0 0 28 28"><path d="M11 8.5v11l9-5.5Z" fill="#fff"/></svg></div>
+          <div class="site-meta"><span class="site-name">YouTube</span><span class="site-url">youtube.com</span></div>
+          <button class="more-button edit-shortcut" type="button" aria-label="编辑 YouTube"><svg class="icon"><use href="#i-more"/></svg></button>
+        </article>
+        <article class="shortcut">
+          <div class="site-icon figma" aria-hidden="true"><svg viewBox="0 0 28 28"><path d="M14 4h-4.5a3.5 3.5 0 0 0 0 7H14Z" fill="#f24e1e"/><path d="M14 4h4.5a3.5 3.5 0 0 1 0 7H14Z" fill="#ff7262"/><path d="M14 11H9.5a3.5 3.5 0 0 0 0 7H14Z" fill="#a259ff"/><circle cx="17.5" cy="14.5" r="3.5" fill="#1abcfe"/><path d="M14 18H9.5a3.5 3.5 0 1 0 3.5 3.5Z" fill="#0acf83"/></svg></div>
+          <div class="site-meta"><span class="site-name">Figma</span><span class="site-url">figma.com</span></div>
+          <button class="more-button edit-shortcut" type="button" aria-label="编辑 Figma"><svg class="icon"><use href="#i-more"/></svg></button>
+        </article>
+        <article class="shortcut">
+          <div class="site-icon notion" aria-hidden="true">N</div>
+          <div class="site-meta"><span class="site-name">Notion</span><span class="site-url">notion.so</span></div>
+          <button class="more-button edit-shortcut" type="button" aria-label="编辑 Notion"><svg class="icon"><use href="#i-more"/></svg></button>
+        </article>
+        <article class="shortcut">
+          <div class="site-icon chatgpt" aria-hidden="true"><svg viewBox="0 0 28 28"><path d="M14 4 22 9v10l-8 5-8-5V9Z" fill="none" stroke="#fff" stroke-width="2"/><path d="m9 9 10 10M19 9 9 19M6 14h16" stroke="#fff" stroke-width="1.4" opacity=".85"/></svg></div>
+          <div class="site-meta"><span class="site-name">ChatGPT</span><span class="site-url">chatgpt.com</span></div>
+          <button class="more-button edit-shortcut" type="button" aria-label="编辑 ChatGPT"><svg class="icon"><use href="#i-more"/></svg></button>
+        </article>
+        <article class="shortcut">
+          <div class="site-icon bilibili" aria-hidden="true"><svg viewBox="0 0 28 28"><rect x="4" y="7" width="20" height="15" rx="5" fill="none" stroke="#fff" stroke-width="2"/><path d="m9 3 3 4m7-4-3 4M10 13v3m8-3v3" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg></div>
+          <div class="site-meta"><span class="site-name">哔哩哔哩</span><span class="site-url">bilibili.com</span></div>
+          <button class="more-button edit-shortcut" type="button" aria-label="编辑哔哩哔哩"><svg class="icon"><use href="#i-more"/></svg></button>
+        </article>
+        <article class="shortcut">
+          <div class="site-icon gmail" aria-hidden="true"><svg viewBox="0 0 28 28"><path d="M4 6h5l5 4 5-4h5v16h-5V12l-5 4-5-4v10H4Z" fill="#ea4335"/><path d="m9 6 5 4 5-4v6l-5 4-5-4Z" fill="#4285f4"/><path d="M19 6h5v16h-5Z" fill="#34a853"/><path d="M4 6h5v16H4Z" fill="#fbbc05"/></svg></div>
+          <div class="site-meta"><span class="site-name">Gmail</span><span class="site-url">mail.google.com</span></div>
+          <button class="more-button edit-shortcut" type="button" aria-label="编辑 Gmail"><svg class="icon"><use href="#i-more"/></svg></button>
+        </article>
+        <button class="shortcut add-shortcut" id="add-button" type="button">
+          <span class="site-icon"><svg class="icon"><use href="#i-plus"/></svg></span>
+          <span class="site-meta"><span class="site-name">添加网站</span><span class="site-url">保存一个新的快捷方式</span></span>
+        </button>
+      </div>
+      <footer class="page-footer"><span class="privacy"><svg class="icon"><use href="#i-lock"/></svg>数据保存在本地，只属于你</span><span class="page-number">STARTLY · 01</span></footer>
+    </section>
+  </main>
+
+  <div class="drawer-backdrop" id="drawer-backdrop" aria-hidden="true"></div>
+  <aside class="settings-panel" aria-labelledby="settings-title">
+    <div class="panel-header">
+      <div><div class="panel-kicker">PERSONALIZE</div><h2 id="settings-title">让这里更像你</h2><p>选择喜欢的背景，调整页面氛围。</p></div>
+      <button class="close-button" id="close-settings" type="button" aria-label="关闭个性化设置"><svg class="icon"><use href="#i-close"/></svg></button>
+    </div>
+    <div class="panel-content">
+      <section class="setting-section">
+        <div class="setting-label">外观<span>可随系统自动切换</span></div>
+        <div class="segmented theme-control" aria-label="外观模式"><button class="segment" type="button" data-theme-choice="system">跟随系统</button><button class="segment" type="button" data-theme-choice="light">浅色</button><button class="segment active" type="button" data-theme-choice="dark">深色</button></div>
+      </section>
+      <section class="setting-section">
+        <div class="setting-label">页面背景<span>内置 6 款</span></div>
+        <div class="background-grid">
+          <label class="background-option"><input type="radio" name="background" checked><span class="background-thumb" style="--swatch:linear-gradient(145deg,#a8c1ab,#315e55);--detail:radial-gradient(circle at 75% 25%,#f7daa2,transparent 35%)"><span class="selected-check"><svg class="icon"><use href="#i-check"/></svg></span></span><span class="background-name">晨雾森林</span></label>
+          <label class="background-option"><input type="radio" name="background"><span class="background-thumb" style="--swatch:linear-gradient(150deg,#efd6bd,#bf8d86 55%,#6e617a)"><span class="selected-check"><svg class="icon"><use href="#i-check"/></svg></span></span><span class="background-name">落日余温</span></label>
+          <label class="background-option"><input type="radio" name="background"><span class="background-thumb" style="--swatch:linear-gradient(150deg,#c5d6e4,#7892af 55%,#334963)"><span class="selected-check"><svg class="icon"><use href="#i-check"/></svg></span></span><span class="background-name">静谧海岸</span></label>
+          <label class="background-option"><input type="radio" name="background"><span class="background-thumb" style="--swatch:linear-gradient(145deg,#dbd5c7,#a39d8c)"><span class="selected-check"><svg class="icon"><use href="#i-check"/></svg></span></span><span class="background-name">燕麦拿铁</span></label>
+          <label class="background-option"><input type="radio" name="background"><span class="background-thumb" style="--swatch:linear-gradient(145deg,#77758e,#292a3d)"><span class="selected-check"><svg class="icon"><use href="#i-check"/></svg></span></span><span class="background-name">薄暮紫</span></label>
+          <label class="background-option"><input type="radio" name="background"><span class="background-thumb" style="--swatch:linear-gradient(145deg,#454944,#161a17)"><span class="selected-check"><svg class="icon"><use href="#i-check"/></svg></span></span><span class="background-name">极简墨黑</span></label>
+        </div>
+      </section>
+      <section class="setting-section">
+        <div class="setting-label">自己的风景</div>
+        <button class="upload-button" type="button"><svg class="icon"><use href="#i-upload"/></svg>上传本地图片</button>
+        <p class="upload-note">支持 JPG、PNG、WebP，图片仅保存在本地</p>
+      </section>
+      <section class="setting-section">
+        <div class="setting-label">填充方式</div>
+        <div class="segmented" aria-label="背景填充方式"><button class="segment active" type="button">覆盖</button><button class="segment" type="button">适应</button><button class="segment" type="button">平铺</button></div>
+      </section>
+      <section class="setting-section">
+        <label class="setting-label" for="overlay-range">背景遮罩<span>提升文字可读性</span></label>
+        <div class="range-row"><input id="overlay-range" type="range" min="0" max="70" value="24"><output class="range-value" id="range-value" for="overlay-range">24%</output></div>
+        <p class="range-note">轻轻压暗背景，让快捷方式始终清晰。</p>
+      </section>
+    </div>
+    <div class="panel-footer"><button class="text-button" type="button">恢复默认</button><button class="primary-button" id="done-settings" type="button">完成</button></div>
+  </aside>
+
+  <dialog id="shortcut-dialog" aria-labelledby="dialog-title">
+    <div class="dialog-header">
+      <div><div class="panel-kicker">CUSTOMIZE SHORTCUT</div><h2 id="dialog-title">编辑快捷方式</h2><p>修改网站信息，或换成你喜欢的图标。</p></div>
+      <button class="close-button" id="close-dialog" type="button" aria-label="关闭编辑弹窗"><svg class="icon"><use href="#i-close"/></svg></button>
+    </div>
+    <form method="dialog">
+      <div class="dialog-body">
+        <div class="icon-editor">
+          <div class="site-icon github" aria-hidden="true">GH</div>
+          <div><strong>网站图标</strong><p>已保存到本地，可随时重新获取。</p><button class="small-button" type="button">上传图标</button> <button class="small-button" type="button">重新获取</button></div>
+        </div>
+        <label class="field"><span>网站名称</span><input id="site-name" name="name" value="GitHub" autofocus></label>
+        <label class="field"><span>网站地址</span><input name="url" type="url" value="https://github.com"><small class="field-note">仅支持 HTTP 或 HTTPS 地址</small></label>
+      </div>
+      <div class="dialog-footer"><button class="danger-button" type="button">删除快捷方式</button><div class="dialog-actions"><button class="secondary-button" value="cancel">取消</button><button class="primary-button" value="save">保存修改</button></div></div>
+    </form>
+  </dialog>
+
+  <script>
+    const body = document.body;
+    const dialog = document.querySelector('#shortcut-dialog');
+    const params = new URLSearchParams(location.search);
+    const view = params.get('view') || 'home';
+    if (params.has('capture')) body.classList.add('capture');
+
+    function applyPreviewTheme(choice) {
+      const resolved = choice === 'system' ? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : choice;
+      document.documentElement.dataset.theme = resolved;
+      document.documentElement.style.colorScheme = resolved;
+      document.querySelectorAll('[data-theme-choice]').forEach(button => button.classList.toggle('active', button.dataset.themeChoice === choice));
+    }
+    applyPreviewTheme(params.get('theme') || 'dark');
+    document.querySelectorAll('[data-theme-choice]').forEach(button => button.addEventListener('click', () => applyPreviewTheme(button.dataset.themeChoice)));
+
+    function showSettings() {
+      if (dialog.open) dialog.close();
+      body.dataset.view = 'settings';
+    }
+    function showDialog() {
+      body.dataset.view = 'home';
+      if (!dialog.open) dialog.showModal();
+    }
+    function showHome() {
+      body.dataset.view = 'home';
+      if (dialog.open) dialog.close();
+    }
+
+    document.querySelector('#settings-button').addEventListener('click', showSettings);
+    document.querySelector('#close-settings').addEventListener('click', showHome);
+    document.querySelector('#done-settings').addEventListener('click', showHome);
+    document.querySelector('#drawer-backdrop').addEventListener('click', showHome);
+    document.querySelector('#add-button').addEventListener('click', showDialog);
+    document.querySelectorAll('.edit-shortcut').forEach(button => button.addEventListener('click', showDialog));
+    document.querySelector('#close-dialog').addEventListener('click', () => dialog.close());
+    document.querySelector('#overlay-range').addEventListener('input', event => {
+      document.querySelector('#range-value').value = `${event.target.value}%`;
+    });
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape' && body.dataset.view === 'settings') showHome();
+    });
+
+    if (view === 'settings') showSettings();
+    if (view === 'edit') showDialog();
+  </script>
+</body>
+</html>
