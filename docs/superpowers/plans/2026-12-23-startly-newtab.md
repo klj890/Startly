@@ -14,7 +14,7 @@
 
 - 最多保存 100 个快捷方式；首屏后纵向滚动，不分页。
 - 主题为 `system | light | dark`，默认 `system`；系统模式必须实时响应操作系统切换。
-- 只申请 `storage`、`favicon`、`topSites` 和 `bookmarks` 权限，不申请 `tabs`、主机权限或 `unlimitedStorage`。书签仅只读展示，不修改或删除。
+- 只申请 `storage`、`favicon`、`topSites` 和 `bookmarks` 权限，不申请 `tabs`、必需主机权限或 `unlimitedStorage`。书签仅只读展示，不修改或删除。（0.4.0 起另增加默认未授予的可选主机权限 `https://suggestqueries.google.com/*`，详见 `2026-12-25-search-history-suggestions.md`。）
 - 首版无运行时框架、无后端、无远程脚本、无在线图标或壁纸服务。
 - 用户网站只接受 `http:` 和 `https:`；名称最长 80 字符，URL 最长 2048 字符。
 - 用户图片只接受 PNG、JPEG、WebP；图标输入最大 2 MB，背景输入最大 10 MB。
@@ -719,7 +719,7 @@ Expected: 命令零退出；`dist` 包含 Manifest、唯一新标签页、脚本
 
 - [ ] **Step 3: 实机验收**
 
-覆盖中文、特殊字符、空内容、500/501 字符、输入法组合状态、引擎持久化、当前页/新标签页、设置写入失败、明暗主题和 390px 布局。确认没有新增 Manifest 权限，未提交时没有搜索网络请求。
+覆盖中文、特殊字符、空内容、500/501 字符、输入法组合状态、引擎持久化、当前页/新标签页、设置写入失败、明暗主题和 390px 布局。确认没有新增必需 Manifest 权限，且未开启联网建议时未提交就没有搜索网络请求（0.4.0 起用户显式开启联网建议后，输入阶段会向 Google 发送预测请求）。
 
 ## Execution Notes
 

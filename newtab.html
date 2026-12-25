@@ -22,6 +22,7 @@
     <symbol id="i-back" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></symbol>
     <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 6a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/></symbol>
     <symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></symbol>
+    <symbol id="i-history" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol>
   </svg>
 
   <div class="wallpaper" id="wallpaper" aria-hidden="true"></div>
@@ -48,18 +49,23 @@
 
     <search class="web-search">
       <div class="search-heading"><label class="visually-hidden" id="search-label" for="search-query">网页搜索</label><span class="search-hint">Enter 搜索 · ⌘ Enter 新标签页</span></div>
-      <form class="search-form" id="web-search-form" action="https://www.google.com/search" method="get" aria-labelledby="search-label">
-        <svg class="icon search-leading-icon" aria-hidden="true"><use href="#i-search"/></svg>
-        <input id="search-query" name="q" type="search" placeholder="搜索网页…" required maxlength="500" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="search">
-        <label class="visually-hidden" for="search-engine">搜索引擎</label>
-        <select class="search-engine" id="search-engine" name="engine">
-          <button type="button"><selectedcontent></selectedcontent></button>
-          <option value="google">Google</option>
-          <option value="bing">Bing</option>
-          <option value="baidu">百度</option>
-        </select>
-        <button class="search-submit" id="search-submit" type="submit" aria-label="搜索"><svg class="icon" aria-hidden="true"><use href="#i-arrow-right"/></svg></button>
-      </form>
+      <div class="search-box">
+        <form class="search-form" id="web-search-form" action="https://www.google.com/search" method="get" aria-labelledby="search-label" autocomplete="off">
+          <svg class="icon search-leading-icon" aria-hidden="true"><use href="#i-search"/></svg>
+          <input id="search-query" name="q" type="search" placeholder="搜索网页…" required maxlength="500" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="search" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="search-suggestions-list">
+          <label class="visually-hidden" for="search-engine">搜索引擎</label>
+          <select class="search-engine" id="search-engine" name="engine">
+            <button type="button"><selectedcontent></selectedcontent></button>
+            <option value="google">Google</option>
+            <option value="bing">Bing</option>
+            <option value="baidu">百度</option>
+          </select>
+          <button class="search-submit" id="search-submit" type="submit" aria-label="搜索"><svg class="icon" aria-hidden="true"><use href="#i-arrow-right"/></svg></button>
+        </form>
+        <div class="search-suggestions" id="search-suggestions" hidden>
+          <div class="search-suggestions-list" id="search-suggestions-list" role="listbox" aria-label="搜索建议"></div>
+        </div>
+      </div>
     </search>
 
     <section class="shortcuts" aria-labelledby="shortcuts-title">
@@ -103,6 +109,18 @@
           <button class="segment" type="button" data-theme-choice="light" aria-pressed="false">浅色</button>
           <button class="segment" type="button" data-theme-choice="dark" aria-pressed="false">深色</button>
         </div>
+      </section>
+      <section class="setting-section">
+        <div class="setting-label">搜索<span>最多保留 10 条本地记录</span></div>
+        <label class="setting-toggle-row" for="search-history-enabled">
+          <span class="setting-toggle-text">保存最近搜索<small>仅在正式搜索时保存到本地，关闭不会清除已有记录</small></span>
+          <input class="setting-switch" id="search-history-enabled" type="checkbox" role="switch" checked>
+        </label>
+        <label class="setting-toggle-row" for="search-suggestions-enabled">
+          <span class="setting-toggle-text">联网搜索建议<small>授权 Google 建议服务后生效，仅 Google 引擎可用</small></span>
+          <input class="setting-switch" id="search-suggestions-enabled" type="checkbox" role="switch">
+        </label>
+        <button class="secondary-button search-clear-history" id="clear-search-history" type="button">清除最近搜索</button>
       </section>
       <section class="setting-section">
         <div class="setting-label">原新标签页<span>从 Chrome 导入</span></div>
