@@ -345,8 +345,10 @@ export class SearchSuggestionService {
     this.cancel()
     this.cache.clear()
     this.setPermission(false)
-    if (this.handlers.getRequestedState()) {
-      void this.saveRequestedState(false, '搜索预测权限已撤销，设置未能同步，请重试。')
-    }
+    void this.enqueueStateTransaction(async () => {
+      if (!this.permissionGranted && this.handlers.getRequestedState()) {
+        await this.saveRequestedState(false, '搜索预测权限已撤销，设置未能同步，请重试。')
+      }
+    })
   }
 }
