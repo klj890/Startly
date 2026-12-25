@@ -19,6 +19,7 @@ import { readDefaultSites } from '../features/shortcuts/default-sites'
 import { bindIconControls, captureFavicon, hydrateShortcutIcons, prepareDialogIcon, processIconFile } from '../features/shortcuts/shortcut-icons'
 import { initializeBookmarks } from '../features/bookmarks/bookmarks'
 import { initializeSearch, syncSearchControls } from '../features/search/search'
+import { bindSearchSettingsControls, syncSearchSettingsControls } from '../features/search/search-controls'
 import { revokeAllObjectUrls } from '../shared/object-urls'
 
 function createSerialQueue() {
@@ -195,6 +196,29 @@ async function changeSearchEngine(engine: SearchEngine): Promise<void> {
   })
 }
 
+async function changeSearchHistoryEnabled(enabled: boolean): Promise<void> {
+  await serializeSettings(async () => {
+    assertStorageReady()
+    const next = structuredClone(currentSettings)
+    next.searchHistoryEnabled = enabled
+    await saveSettings(next)
+    currentSettings = next
+  })
+}
+
+async function changeSearchSuggestionsRequestedState(enabled: boolean): Promise<void> {
+  await serializeSettings(async () => {
+    assertStorageReady()
+    if (currentSettings.searchSuggestionsEnabled !== enabled) {
+      const next = structuredClone(currentSettings)
+      next.searchSuggestionsEnabled = enabled
+      await saveSettings(next)
+      currentSettings = next
+    }
+    syncSearchSettingsControls(currentSettings, searchFeature.historyStore.getEntries().length)
+  })
+}
+
 async function commitShortcutSave(id: string | null, input: ShortcutInput): Promise<void> {
   assertStorageReady()
   const previous = id ? currentShortcuts.find(item => item.id === id) : null
@@ -271,6 +295,7 @@ function bindDialogs(): void {
   const done = document.querySelector<HTMLButtonElement>('#done-settings')
   open?.addEventListener('click', () => {
     syncBackgroundControls(currentSettings, resolveTheme(currentSettings.theme))
+    syncSearchSettingsControls(currentSettings, searchFeature.historyStore.getEntries().length)
     settings?.showModal()
   })
   close?.addEventListener('click', () => settings?.close())
@@ -380,7 +405,27 @@ if (grid) {
 }
 bindDialogs()
 initializeBookmarks()
-initializeSearch({ getEngine: () => currentSettings.searchEngine, onEngineChange: changeSearchEngine, notify: showToast })
+const searchFeature = initializeSearch({
+  getEngine: () => currentSettings.searchEngine,
+  onEngineChange: changeSearchEngine,
+  notify: showToast,
+  isHistoryEnabled: () => currentSettings.searchHistoryEnabled,
+  getSuggestionsRequestedState: () => currentSettings.searchSuggestionsEnabled,
+  onSuggestionsRequestedStateChange: changeSearchSuggestionsRequestedState,
+  onHistoryCountChange: count => syncSearchSettingsControls(currentSettings, count)
+})
+bindSearchSettingsControls({
+  onHistoryEnabledChange: changeSearchHistoryEnabled,
+  onSuggestionsEnabledChange: enabled => searchFeature.suggestionService.setEnabled(enabled).then(() => {
+    searchFeature.suggestionService.isAvailable()
+  }),
+  onClearHistory: () => searchFeature.historyStore.clear(),
+  notify: showToast,
+  sync: () => {
+    syncSearchSettingsControls(currentSettings, searchFeature.historyStore.getEntries().length)
+    searchFeature.refreshSuggestionsAvailability()
+  }
+})
 bindThemeControls(changeTheme)
 window.addEventListener('startly:shortcut-saved', event => {
   const detail = (event as CustomEvent<{ id: string; url: string; iconKey: string | null; urlChanged: boolean }>).detail
@@ -397,6 +442,8 @@ window.addEventListener('pagehide', () => {
 }, { once: true })
 await bootstrap()
 syncSearchControls(currentSettings.searchEngine)
+await searchFeature.initializeStores(storageReady)
+syncSearchSettingsControls(currentSettings, searchFeature.historyStore.getEntries().length)
 if (storageReady) {
   for (const shortcut of currentShortcuts) {
     if (!shortcut.iconKey) {
