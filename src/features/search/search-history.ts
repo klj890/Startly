@@ -23,6 +23,13 @@ function parseEntries(value: unknown): SearchHistoryEntry[] {
   })).sort((a, b) => b.lastUsedAt - a.lastUsedAt).slice(0, MAX_HISTORY)
 }
 
+function sameEntries(a: SearchHistoryEntry[], b: SearchHistoryEntry[]): boolean {
+  return a.length === b.length && a.every((entry, index) => {
+    const other = b[index]
+    return entry.id === other.id && entry.query === other.query && entry.lastUsedAt === other.lastUsedAt
+  })
+}
+
 function getStored(): Promise<unknown> {
   return new Promise((resolve, reject) => {
     chrome.storage.local.get(HISTORY_KEY, result => {
@@ -43,16 +50,6 @@ function setStored(entries: SearchHistoryEntry[]): Promise<void> {
   })
 }
 
-function removeStored(): Promise<void> {
-  return new Promise((resolve, reject) => {
-    chrome.storage.local.remove(HISTORY_KEY, () => {
-      const error = chrome.runtime.lastError
-      if (error) reject(new Error(error.message))
-      else resolve()
-    })
-  })
-}
-
 function withLock(task: () => Promise<void>): Promise<void> {
   if (typeof navigator !== 'undefined' && navigator.locks) {
     return navigator.locks.request<void>(LOCK_NAME, async () => { await task() })
@@ -62,6 +59,9 @@ function withLock(task: () => Promise<void>): Promise<void> {
 
 export class SearchHistoryStore {
   private entries: SearchHistoryEntry[] = []
+  private dirty = false
+  private version = 0
+  private initRun = 0
   private listening = false
   private readonly incognito = chrome.extension?.inIncognitoContext === true
 
@@ -76,12 +76,22 @@ export class SearchHistoryStore {
         this.listening = true
         chrome.storage.onChanged.addListener((changes, area) => {
           if (area !== 'local' || !changes[HISTORY_KEY]) return
-          this.entries = parseEntries(changes[HISTORY_KEY].newValue)
-          this.emit()
+          this.version++
+          if (this.dirty) return
+          const incoming = parseEntries(changes[HISTORY_KEY].newValue)
+          if (!sameEntries(this.entries, incoming)) {
+            this.entries = incoming
+            this.emit()
+          }
         })
       }
+      const run = ++this.initRun
+      const versionAtStart = this.version
       try {
-        this.entries = parseEntries(await getStored())
+        const stored = parseEntries(await getStored())
+        if (run === this.initRun && versionAtStart === this.version && !this.dirty) {
+          this.entries = stored
+        }
       } catch {
         this.onError('最近搜索暂时无法读取，本次将只保留在页面中。')
       }
@@ -117,35 +127,38 @@ export class SearchHistoryStore {
 
   async clear(): Promise<void> {
     await withLock(async () => {
-      this.entries = []
-      if (!this.incognito) {
-        try {
-          await removeStored()
-        } catch {
-          this.onError('最近搜索暂时无法清除，本次仅在页面中清除。')
-        }
-      }
-      this.emit()
+      await this.persist([], '最近搜索暂时无法清除，本次仅在页面中清除。')
     })
   }
 
   private async readCurrent(): Promise<SearchHistoryEntry[]> {
-    if (this.incognito) return this.entries
+    if (this.incognito || this.dirty) return this.entries
+    const versionAtStart = this.version
     try {
-      return parseEntries(await getStored())
+      const stored = parseEntries(await getStored())
+      if (this.version !== versionAtStart || this.dirty) return this.entries
+      return stored
     } catch {
       return this.entries
     }
   }
 
-  private async persist(entries: SearchHistoryEntry[]): Promise<void> {
+  private async persist(
+    entries: SearchHistoryEntry[],
+    errorMessage = '最近搜索暂时无法保存，本次将只保留在页面中。'
+  ): Promise<void> {
     this.entries = entries
-    if (!this.incognito) {
-      try {
-        await setStored(entries)
-      } catch {
-        this.onError('最近搜索暂时无法保存，本次将只保留在页面中。')
-      }
+    this.version++
+    if (this.incognito) {
+      this.emit()
+      return
+    }
+    try {
+      await setStored(entries)
+      this.dirty = false
+    } catch {
+      this.dirty = true
+      this.onError(errorMessage)
     }
     this.emit()
   }
