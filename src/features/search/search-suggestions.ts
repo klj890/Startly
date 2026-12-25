@@ -92,6 +92,7 @@ export class SearchSuggestionService {
   private listening = false
   private generation = 0
   private stateVersion = 0
+  private stateTransaction: Promise<void> = Promise.resolve()
   private permissionVersion = 0
   private pending: PendingRequest | null = null
   private cooldownUntil = 0
@@ -132,11 +133,16 @@ export class SearchSuggestionService {
   async setEnabled(enabled: boolean): Promise<void> {
     if (enabled && !this.incognito) {
       const permissionRequest = chrome.permissions.request(SUGGESTION_PERMISSION)
-      await this.finishEnable(permissionRequest)
+      const stateVersion = ++this.stateVersion
+      await this.enqueueStateTransaction(() => this.finishEnable(permissionRequest, stateVersion))
       return
     }
 
     const stateVersion = ++this.stateVersion
+    await this.enqueueStateTransaction(() => this.finishSetEnabled(enabled, stateVersion))
+  }
+
+  private async finishSetEnabled(enabled: boolean, stateVersion: number): Promise<void> {
     this.cancel()
     this.cache.clear()
     if (!enabled) this.setPermission(false)
@@ -150,6 +156,16 @@ export class SearchSuggestionService {
 
     await this.saveRequestedState(false, '搜索预测设置未能保存，请重试。')
     if (stateVersion === this.stateVersion) await this.removePermission()
+  }
+
+  private enqueueStateTransaction(operation: () => Promise<void>): Promise<void> {
+    const previous = this.stateTransaction
+    const transaction = (async () => {
+      await previous
+      await operation()
+    })()
+    this.stateTransaction = transaction
+    return transaction
   }
 
   isAvailable(): boolean {
@@ -189,8 +205,7 @@ export class SearchSuggestionService {
     pending.resolve([])
   }
 
-  private async finishEnable(permissionRequest: Promise<boolean>): Promise<void> {
-    const stateVersion = ++this.stateVersion
+  private async finishEnable(permissionRequest: Promise<boolean>, stateVersion: number): Promise<void> {
     let granted = false
     try {
       granted = await permissionRequest
@@ -203,6 +218,7 @@ export class SearchSuggestionService {
       this.cancel()
       this.cache.clear()
       this.setPermission(false)
+      await this.removePermission()
       await this.saveRequestedState(false, '搜索预测未获授权，设置未能同步，请重试。')
       this.handlers.notify('未获得搜索预测权限，设置保持关闭。')
       return
