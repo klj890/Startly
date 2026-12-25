@@ -198,10 +198,7 @@ export class SearchSuggestionService {
       granted = false
     }
 
-    if (stateVersion !== this.stateVersion) {
-      if (granted) await this.removePermission()
-      return
-    }
+    if (stateVersion !== this.stateVersion) return
     if (!granted) {
       this.cancel()
       this.cache.clear()
@@ -215,6 +212,7 @@ export class SearchSuggestionService {
     try {
       await this.handlers.onRequestedStateChange(true)
     } catch {
+      if (stateVersion !== this.stateVersion) return
       this.cancel()
       this.cache.clear()
       this.setPermission(false)
@@ -224,10 +222,7 @@ export class SearchSuggestionService {
       return
     }
 
-    if (stateVersion !== this.stateVersion) {
-      await this.saveRequestedState(false, '搜索预测设置状态未能同步，请重试。')
-      await this.removePermission()
-    }
+    if (stateVersion !== this.stateVersion) return
     this.syncAvailability()
   }
 
@@ -323,12 +318,14 @@ export class SearchSuggestionService {
 
   private readonly handlePermissionAdded = (permissions: chrome.permissions.Permissions): void => {
     if (!includesSuggestionOrigin(permissions)) return
+    this.permissionVersion++
     this.setPermission(true)
   }
 
   private readonly handlePermissionRemoved = (permissions: chrome.permissions.Permissions): void => {
     if (!includesSuggestionOrigin(permissions)) return
     this.stateVersion++
+    this.permissionVersion++
     this.cancel()
     this.cache.clear()
     this.setPermission(false)
