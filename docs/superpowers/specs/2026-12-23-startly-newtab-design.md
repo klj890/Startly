@@ -1,5 +1,7 @@
 # Startly 新标签页扩展设计说明
 
+> 当前版本：0.4.0。搜索历史与可选联网预测详见[搜索历史与预测实施计划](../plans/2026-12-25-search-history-suggestions.md)。
+
 ## 1. 产品目标
 
 Startly 是一个 Manifest V3 Chrome 新标签页扩展，用本地快捷方式、持久化网站图标、可自定义背景和明暗主题替代 Chrome 新标签页。默认不依赖网络服务，刷新页面或重启浏览器后数据仍然可用。
@@ -30,6 +32,8 @@ Startly 是一个 Manifest V3 Chrome 新标签页扩展，用本地快捷方式�
 - 通过 `chrome.topSites.get()` 手动同步原新标签页常用网站，按规范化 URL 去重，保留现有记录并遵守 100 个上限。
 - 顶栏书签按钮打开书签栏快捷面板，支持文件夹导航、全局搜索、新标签打开和书签管理器入口；书签数据只读。
 - 主页欢迎区下方提供网页搜索栏，支持 Google、Bing、百度，Enter 当前页搜索，⌘/Ctrl + Enter 新标签页搜索。
+- 本地最近搜索默认开启，最多 10 条、去重、跨标签页同步，支持单条删除和全部清除；无痕上下文不读写持久化历史。
+- 可选 Google 联网搜索建议默认关闭，用户主动授权可选主机权限后启用，仅 Google 引擎可用；关闭时取消请求、清空缓存并撤销权限。
 
 ### 首版不包含
 
@@ -38,6 +42,7 @@ Startly 是一个 Manifest V3 Chrome 新标签页扩展，用本地快捷方式�
 - 搜索引擎框、天气、时钟、待办等额外 widgets。
 - 从 Chrome 书签批量导入。
 - 在线图标服务、在线壁纸库和远程脚本。
+- Google 账号搜索历史同步、Chrome 浏览器历史（`history` 权限）读取或清除；清除最近搜索只影响 Startly 本地记录。
 
 ## 3. 信息架构与交互
 
@@ -63,6 +68,7 @@ Startly 是一个 Manifest V3 Chrome 新标签页扩展，用本地快捷方式�
 2. 页面背景：六款预设和本地图片上传。
 3. 填充方式：覆盖、适应、平铺。
 4. 背景遮罩：0–70%；`overlay: null` 表示自动使用深色模式 24%、浅色模式 12%，用户拖动滑块后保存具体数值。
+5. 搜索：“保存最近搜索”（默认开启，关闭只停止后续写入、不清空已有记录）、“联网搜索建议”（默认关闭，切换时在用户手势最开始调用 `chrome.permissions.request`）和“清除最近搜索”按钮（清空 `startly.search-history`）。
 
 设置变更立即预览，点击完成关闭。Esc、关闭按钮和取消操作均可用，焦点返回触发按钮。
 
@@ -74,7 +80,14 @@ Startly 是一个 Manifest V3 Chrome 新标签页扩展，用本地快捷方式�
 
 搜索栏位于欢迎区与快捷方式之间，最大宽度 620px、高度 54px，沿用玻璃卡片和明暗主题。使用原生 `<search>` 与 GET 表单，包含可访问标签、可定制原生搜索引擎选择和图标提交按钮。快捷键提示仅在聚焦时出现。引擎选择保存在 `startly.settings.searchEngine`，旧设置缺省时回退 Google。
 
-普通 Enter 在当前标签页提交，⌘/Ctrl + Enter 在新标签页提交。Enter 使用原生表单隐式提交，避免输入法选词误提交；自定义快捷键检查组合输入状态。关键词最长 500 字符，空内容或纯空格显示原生校验。首版不发送远程建议请求，关键词只在提交时发送给所选搜索引擎。
+普通 Enter 在当前标签页提交，⌘/Ctrl + Enter 在新标签页提交。Enter 使用原生表单隐式提交，避免输入法选词误提交；自定义快捷键检查组合输入状态。关键词最长 500 字符，空内容或纯空格显示原生校验。
+
+#### 最近搜索与联网建议（0.4.0 起）
+
+- **本地最近搜索**：默认开启（`searchHistoryEnabled: true`）。仅在正式提交前记录（先 `record` 成功或确认降级再导航），按规范化关键词去重置顶，最多 10 条，通过 `navigator.locks` 串行化跨标签页读写并监听 `chrome.storage.onChanged` 实时刷新。关闭开关只停止后续写入，已有历史仍可查看、单删（按钮或 `Delete` 键）或全清。存储失败降级到当前页面内存且不阻断导航。无痕上下文只保留当前页面内存态，不读写 `chrome.storage.local` 中的历史键。
+- **下拉面板与快捷键**：聚焦空输入只展示本地历史组，不发预测请求；非空输入时历史按大小写不敏感子串过滤。`ArrowDown`/`ArrowUp` 在合并项中循环移动（更新 `aria-activedescendant`），`Enter` 搜索高亮项（`⌘/Ctrl + Enter` 新标签打开），高亮历史项按 `Delete` 删除该条，`Esc` 取消请求并收起面板但保留输入与焦点，`Tab` 关闭面板并正常移动焦点。所有历史与预测文本一律使用 `textContent` 渲染，不使用 `innerHTML`。
+- **联网搜索建议**：默认关闭（`searchSuggestionsEnabled: false`）。用户开启开关时同步调用 `chrome.permissions.request({ origins: ['https://suggestqueries.google.com/*'] })`，授权并保存设置成功后才生效；拒权、撤销权限或保存失败均回滚为关闭。仅 Google 引擎、非无痕、权限已授予且开关开启时请求 `https://suggestqueries.google.com/complete/search?client=chrome&q=...`：输入去空格后至少 2 字符、300ms 防抖、单请求、3 秒超时、失败冷却 60 秒、内存缓存 20 组、响应上限 64KB/8 条/每条 200 字符。请求使用 `credentials: 'omit'`、`referrerPolicy: 'no-referrer'`、`cache: 'no-store'`，输入法组合期间不发请求。输入变化、切换引擎、关闭预测、撤销权限、提交、`Esc`、`blur` 和 `pagehide` 都会取消在途请求并校验代次防止旧响应覆盖。
+- **隐私边界**：开启联网建议意味着输入文本在正式提交搜索前发送给 Google。功能不同步 Google 账号历史；关闭联网建议会取消请求、清空缓存并移除可选权限；清除最近搜索只清除 Startly 本地数据，不影响 Chrome 浏览器历史或 Google 账号中的活动记录。
 
 ## 4. 明暗主题
 
@@ -125,6 +138,14 @@ interface Settings {
   theme: ThemeMode
   background: BackgroundSettings
   searchEngine: SearchEngine
+  searchHistoryEnabled: boolean
+  searchSuggestionsEnabled: boolean
+}
+
+interface SearchHistoryEntry {
+  id: string
+  query: string
+  lastUsedAt: number
 }
 
 interface AssetRecord {
@@ -140,7 +161,8 @@ interface AssetRecord {
 `chrome.storage.local` 使用两个键：
 
 - `startly.shortcuts`：`Shortcut[]`。
-- `startly.settings`：`Settings`。
+- `startly.settings`：`Settings`（旧设置缺少 `searchHistoryEnabled` / `searchSuggestionsEnabled` 时分别回退 `true` / `false`）。
+- `startly.search-history`：`SearchHistoryEntry[]`（最多 10 条，仅本地存储，不同步到云端）。
 
 IndexedDB 数据库为 `startly-assets`，版本 1，对象仓库为 `assets`，主键为 `key`。图标键为 `icon:<shortcutId>`；背景键为 `background:<uuid>`。
 
@@ -194,8 +216,9 @@ IndexedDB 数据库为 `startly-assets`，版本 1，对象仓库为 `assets`，
 {
   "manifest_version": 3,
   "name": "Startly",
-  "version": "0.1.0",
+  "version": "0.4.0",
   "permissions": ["storage", "favicon", "topSites", "bookmarks"],
+  "optional_host_permissions": ["https://suggestqueries.google.com/*"],
   "chrome_url_overrides": {
     "newtab": "newtab.html"
   }
@@ -204,7 +227,7 @@ IndexedDB 数据库为 `startly-assets`，版本 1，对象仓库为 `assets`，
 
 使用 TypeScript、Vite、原生 DOM、CSS Grid、IndexedDB、原生 Dialog 和 Popover。首版不引入 UI 框架、拖拽库、状态管理库或远程资源。
 
-申请 `bookmarks` 用于只读书签栏快捷访问；不申请 `tabs`、`host_permissions` 或 `unlimitedStorage`，`chrome.tabs.create()` 打开书签管理器不需要 `tabs` 权限。用户输入只通过 `textContent`、表单值和安全的 URL 属性进入页面，不拼接为 HTML。目标浏览器为支持 Invoker Commands 与 Popover 的现代 Chrome（Chrome 135 及以上）。
+申请 `bookmarks` 用于只读书签栏快捷访问；不申请必需 `host_permissions`、`tabs`、`history` 或 `unlimitedStorage`，`chrome.tabs.create()` 打开书签管理器不需要 `tabs` 权限。可选主机权限 `https://suggestqueries.google.com/*` 只在用户主动开启联网搜索建议时请求，关闭时移除。用户输入只通过 `textContent`、表单值和安全的 URL 属性进入页面，不拼接为 HTML。目标浏览器为支持 Invoker Commands 与 Popover 的现代 Chrome（Chrome 135 及以上）。
 
 ## 9. 异常与恢复
 

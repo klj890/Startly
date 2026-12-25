@@ -1,6 +1,6 @@
 # Chrome Web Store Listing — Startly
 
-> Last Updated: 2026-12-23
+> Last Updated: 2026-12-25
 
 ## Store Listing
 
@@ -18,9 +18,11 @@ Startly 将你的新标签页变成安静、清晰的个人起点。
 
 通过 Google、Bing 或百度快速搜索网页；保存常用网站并保留网站图标，自由调整顺序；直接浏览和搜索 Chrome 书签栏，快速进入文件夹或打开书签管理器；选择内置背景或上传自己的图片，并调整填充方式与遮罩；使用浅色、深色或跟随系统的外观。
 
-打开新标签页即可使用。点击顶栏书签按钮浏览书签，点击设置按钮导入常用网站或调整外观。
+搜索栏提供本地最近搜索（默认开启，最多 10 条，支持单条删除和全部清除，可跨标签页同步）和可选的 Google 联网搜索建议（默认关闭，仅在设置中主动授权可选主机权限后启用，且仅在搜索引擎为 Google 时生效）。开启联网搜索建议后，你输入的内容会在正式提交搜索前发送给 Google 以获取联想词；关闭开关会取消请求、清空内存缓存并撤销该可选权限。联网搜索建议不会同步你的 Google 账号搜索历史，清除最近搜索只会删除 Startly 本地保存的记录，不会影响浏览器历史记录或 Google 账号中的数据。无痕模式下不持久化最近搜索，也不请求联网搜索建议。
 
-快捷方式、图标、背景和设置保存在本地。书签仅用于读取和展示，扩展不会修改或删除书签。
+打开新标签页即可使用。点击顶栏书签按钮浏览书签，点击设置按钮导入常用网站、调整搜索历史与建议开关或调整外观。
+
+快捷方式、最近搜索记录、图标、背景和设置保存在本地。书签仅用于读取和展示，扩展不会修改或删除书签。
 
 **Category** [REQUIRED]
 
@@ -59,12 +61,19 @@ Productivity
 | `favicon` | permissions | 读取用户已保存网站的图标，用于快捷方式和书签列表显示。 |
 | `topSites` | permissions | 用户主动点击同步时读取 Chrome 常用网站，导入为新标签页快捷方式。 |
 | `bookmarks` | permissions | 用户打开书签面板时读取并展示书签栏，支持目录导航和搜索；不修改或删除书签。 |
+| `https://suggestqueries.google.com/*` | optional_host_permissions | 仅在用户主动开启“联网搜索建议”时请求，用于向 Google 获取输入联想建议；关闭功能时撤销该权限。 |
 
 ## Privacy & Data Use
 
 ### Data Collection
 
-**Does the extension collect user data?** No
+**Does the extension collect user data?** No（开发者不收集、不接收、不存储任何用户数据；扩展无自有服务器、无分析统计。）
+
+补充说明（供后台 Privacy practices 勾选参考）：
+
+- 默认配置下（本地最近搜索开启、联网搜索建议关闭），所有搜索词仅在你按 Enter 提交时发送给你所选的搜索引擎（Google、Bing 或百度），最近搜索只保存在本机 `chrome.storage.local`。
+- 若用户主动开启“联网搜索建议”，输入过程中的文本（达到 2 个字符后）会在正式提交前发送至 `https://suggestqueries.google.com/complete/search`（Google 服务器），请求不携带 Cookie、不发送 Referer。由于这涉及向第三方（Google）传输用户输入的搜索内容，发布时请在 Chrome Web Store 后台如实勾选相应的数据类别（如 **Web history** 或 **User generated content**，按后台最新定义核对），传输目的仅为提供搜索联想功能。
+- 本地最近搜索记录和清除操作完全在本地完成：清除只影响 Startly 的本地记录，不修改 Chrome 浏览器历史，也不会删除或同步 Google 账号（我的活动记录）中的搜索记录。
 
 ### Data Use Certification
 
@@ -105,6 +114,7 @@ Productivity
 
 | Version | Date | Changes | Status |
 |---------|------|---------|--------|
+| 0.4.0 | 2026-12-25 | 新增本地最近搜索（默认开启、最多 10 条、单删与全清、跨标签页同步）和可选 Google 联网搜索建议（默认关闭、显式授权可选主机权限、无痕不预测）。 | Draft |
 | 0.3.1 | 2026-12-23 | 优化搜索栏尺寸、焦点样式和主题化搜索引擎菜单。 | Draft |
 | 0.3.0 | 2026-12-23 | 增加网页搜索栏，支持 Google、Bing、百度及新标签页搜索。 | Draft |
 | 0.2.1 | 2026-12-23 | 修复部分 Chrome 配置中书签栏根目录识别失败的问题。 | Draft |
@@ -115,7 +125,7 @@ Productivity
 
 ### Known Issues / Limitations
 
-仅支持现代 Chrome；书签面板只读，搜索范围限定为书签栏及其子目录。
+仅支持现代 Chrome；书签面板只读，搜索范围限定为书签栏及其子目录。联网搜索建议仅在使用 Google 引擎时可用，需审核员在设置中主动开启并批准 `https://suggestqueries.google.com/*` 可选权限。
 
 ### Rejection History
 
