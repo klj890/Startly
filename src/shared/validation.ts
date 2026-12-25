@@ -69,6 +69,8 @@ export function parseSettings(value: unknown): Settings {
   if (themes.includes(value.theme as ThemeMode)) settings.theme = value.theme as ThemeMode
   const searchEngines: SearchEngine[] = ['google', 'bing', 'baidu']
   if (searchEngines.includes(value.searchEngine as SearchEngine)) settings.searchEngine = value.searchEngine as SearchEngine
+  if (typeof value.searchHistoryEnabled === 'boolean') settings.searchHistoryEnabled = value.searchHistoryEnabled
+  if (typeof value.searchSuggestionsEnabled === 'boolean') settings.searchSuggestionsEnabled = value.searchSuggestionsEnabled
   if (!isRecord(value.background)) return settings
   const source = value.background
   const fits: BackgroundFit[] = ['cover', 'contain', 'tile']

@@ -27,6 +27,14 @@ export interface Settings {
   theme: ThemeMode
   background: BackgroundSettings
   searchEngine: SearchEngine
+  searchHistoryEnabled: boolean
+  searchSuggestionsEnabled: boolean
+}
+
+export interface SearchHistoryEntry {
+  id: string
+  query: string
+  lastUsedAt: number
 }
 
 export interface AssetRecord {
@@ -44,6 +52,8 @@ export const DEFAULT_SETTINGS: Settings = {
   version: 1,
   theme: 'system',
   searchEngine: 'google',
+  searchHistoryEnabled: true,
+  searchSuggestionsEnabled: false,
   background: {
     type: 'preset',
     presetId: 'morning-forest',
