@@ -73,7 +73,7 @@ async function readLimitedText(response: Response): Promise<string> {
 
 function parseSuggestions(text: string): string[] {
   const payload: unknown = JSON.parse(text)
-  if (!Array.isArray(payload) || !Array.isArray(payload[1]) || payload[1].length > MAX_SUGGESTIONS) {
+  if (!Array.isArray(payload) || !Array.isArray(payload[1])) {
     throw new Error('Invalid suggestion response')
   }
   const suggestions = payload[1].map(value => {
@@ -82,7 +82,7 @@ function parseSuggestions(text: string): string[] {
     }
     return value
   })
-  return suggestions
+  return suggestions.slice(0, MAX_SUGGESTIONS)
 }
 
 export class SearchSuggestionService {
