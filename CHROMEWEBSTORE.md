@@ -61,6 +61,7 @@ Productivity
 | `favicon` | permissions | 读取用户已保存网站的图标，用于快捷方式和书签列表显示。 |
 | `topSites` | permissions | 用户主动点击同步时读取 Chrome 常用网站，导入为新标签页快捷方式。 |
 | `bookmarks` | permissions | 用户打开书签面板时读取并展示书签栏，支持目录导航和搜索；不修改或删除书签。 |
+| `activeTab` | permissions | 仅在用户点击工具栏图标或按下 `Alt+Shift+S` 打开收藏弹窗时读取当前标签页标题、网址与内联图标，用于快捷加入新标签页收藏。不申请 `tabs`、`history`、`contextMenus` 或宽泛主机权限。 |
 | `https://suggestqueries.google.com/*` | optional_host_permissions | 仅在用户主动开启“联网搜索建议”时请求，用于向 Google 获取输入联想建议；关闭功能时撤销该权限。 |
 
 ## Privacy & Data Use

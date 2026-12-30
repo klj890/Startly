@@ -1,8 +1,8 @@
 import { defaultSettings, type Settings, type Shortcut } from '../types'
 import { parseSettings, parseShortcuts } from '../shared/validation'
 
-const SHORTCUTS_KEY = 'startly.shortcuts'
-const SETTINGS_KEY = 'startly.settings'
+export const SHORTCUTS_KEY = 'startly.shortcuts'
+export const SETTINGS_KEY = 'startly.settings'
 
 function getLocal(keys: string[]): Promise<Record<string, unknown>> {
   return new Promise((resolve, reject) => {
@@ -22,6 +22,16 @@ function setLocal(values: Record<string, unknown>): Promise<void> {
       else resolve()
     })
   })
+}
+
+export async function loadShortcuts(): Promise<Shortcut[]> {
+  const stored = await getLocal([SHORTCUTS_KEY])
+  return parseShortcuts(stored[SHORTCUTS_KEY])
+}
+
+export async function loadSettings(): Promise<Settings> {
+  const stored = await getLocal([SETTINGS_KEY])
+  return parseSettings(stored[SETTINGS_KEY])
 }
 
 export async function loadAppData(): Promise<{ shortcuts: Shortcut[]; settings: Settings }> {
