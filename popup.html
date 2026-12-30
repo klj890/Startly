@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="dark light">
+  <title>Startly · 收藏当前页面</title>
+</head>
+<body>
+  <svg class="svg-definitions" width="0" height="0" aria-hidden="true">
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0 2.1 5.4"/><path d="M20 4v7h-7"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16"/><path d="M10 11v6M14 11v6"/><path d="M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12"/><path d="M9 7V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v3"/></symbol>
+    <symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></symbol>
+  </svg>
+
+  <main class="popup-app" id="popup-app">
+    <header class="popup-header">
+      <div class="popup-brand">
+        <img class="popup-brand-mark" src="/icons/startly-32.png" alt="" width="28" height="28">
+        <span class="popup-brand-name">Startly</span>
+      </div>
+      <span class="popup-badge" id="popup-badge">读取中</span>
+    </header>
+
+    <section class="popup-unsupported" id="unsupported-view" hidden>
+      <p>当前页面不支持加入收藏，仅支持 HTTP 或 HTTPS 网页。</p>
+      <button class="primary-button full-width" id="open-newtab-unsupported" type="button">
+        <span>打开新标签页</span>
+        <svg class="icon" aria-hidden="true"><use href="#i-arrow-right"/></svg>
+      </button>
+    </section>
+
+    <form class="popup-form" id="favorite-form" novalidate hidden>
+      <div class="site-card">
+        <div class="site-icon fallback-icon" id="popup-icon" aria-hidden="true">S</div>
+        <div class="site-card-meta">
+          <div class="site-host" id="popup-host">example.com</div>
+          <div class="site-url" id="popup-url">https://example.com</div>
+          <div class="site-icon-hint" id="popup-icon-hint">保存时将自动抓取并缓存网站图标</div>
+        </div>
+      </div>
+
+      <label class="field">
+        <span>网站名称</span>
+        <input id="favorite-title" name="title" maxlength="80" autocomplete="off" aria-describedby="title-error" aria-invalid="false" required>
+        <small class="field-error" id="title-error"></small>
+      </label>
+
+      <p class="popup-status" id="popup-status" role="status" aria-live="polite" hidden></p>
+
+      <div class="popup-actions">
+        <button class="primary-button" id="save-favorite" type="submit">
+          <svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg>
+          <span id="save-favorite-label">加入收藏</span>
+        </button>
+        <button class="secondary-button" id="refresh-icon-button" type="button" hidden>
+          <svg class="icon" aria-hidden="true"><use href="#i-refresh"/></svg>
+          <span>更新图标</span>
+        </button>
+      </div>
+
+      <footer class="popup-footer">
+        <button class="danger-button" id="remove-favorite-button" type="button" hidden>
+          <svg class="icon" aria-hidden="true"><use href="#i-trash"/></svg>
+          <span>移出收藏</span>
+        </button>
+        <button class="text-button" id="open-newtab-button" type="button">
+          <span>打开新标签页</span>
+        </button>
+      </footer>
+    </form>
+  </main>
+
+  <script type="module" src="/src/popup/main.ts"></script>
+</body>
+</html>

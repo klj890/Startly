@@ -5,13 +5,14 @@ import '../styles/bookmarks.css'
 import '../styles/search.css'
 import { defaultSettings, type AssetRecord, type SearchEngine, type Settings, type Shortcut, type ThemeMode } from '../types'
 import type { BackgroundFit } from '../types'
-import { loadAppData, saveSettings, saveShortcuts } from '../storage/local'
+import { loadAppData, loadSettings, loadShortcuts, saveSettings, saveShortcuts, SHORTCUTS_KEY } from '../storage/local'
 import { deleteAsset, putAsset, reconcileAssets } from '../storage/assets'
 import { applyTheme, resolveTheme, watchSystemTheme } from '../features/theme/theme'
 import { bindThemeControls, syncThemeControls } from '../features/theme/theme-controls'
 import { applyBackground, replaceBackground, resetBackground, selectPreset, updateBackgroundDisplay } from '../features/background/background-model'
 import { bindBackgroundControls, syncBackgroundControls } from '../features/background/background-controls'
 import { createShortcut, removeShortcut, updateShortcut, type ShortcutInput } from '../features/shortcuts/shortcut-model'
+import { withShortcutsLock } from '../features/shortcuts/shortcut-repository'
 import { bindShortcutGrid, bindShortcutOrdering, renderShortcuts, setManagementMode } from '../features/shortcuts/shortcut-grid'
 import { bindShortcutDialog, openShortcutDialog } from '../features/shortcuts/shortcut-dialog'
 import { moveShortcut } from '../features/shortcuts/shortcut-ordering'
@@ -21,6 +22,7 @@ import { initializeBookmarks } from '../features/bookmarks/bookmarks'
 import { initializeSearch, syncSearchControls } from '../features/search/search'
 import { bindSearchSettingsControls, syncSearchSettingsControls } from '../features/search/search-controls'
 import { revokeAllObjectUrls } from '../shared/object-urls'
+import { parseShortcuts } from '../shared/validation'
 
 function createSerialQueue() {
   let tail = Promise.resolve()
@@ -38,7 +40,6 @@ function createSerialQueue() {
 }
 
 const serializeSettings = createSerialQueue()
-const serializeShortcuts = createSerialQueue()
 const iconTasks = new Map<string, Promise<void>>()
 const shortcutGenerations = new Map<string, number>()
 let currentSettings = defaultSettings()
@@ -94,40 +95,54 @@ async function changeBackground(next: Settings): Promise<void> {
   await refreshBackground()
 }
 
-async function commitIcon(record: AssetRecord, expectedUrl: string, expectedGeneration: number): Promise<boolean> {
-  return serializeShortcuts(async () => {
+function sameShortcuts(a: Shortcut[], b: Shortcut[]): boolean {
+  return a.length === b.length && a.every((item, index) => {
+    const other = b[index]
+    return other !== undefined &&
+      item.id === other.id &&
+      item.title === other.title &&
+      item.url === other.url &&
+      item.iconKey === other.iconKey &&
+      item.order === other.order &&
+      item.updatedAt === other.updatedAt
+  })
+}
+
+async function commitIcon(
+  record: AssetRecord,
+  expectedUrl: string,
+  expectedGeneration: number,
+  onlyIfMissing = false
+): Promise<boolean> {
+  return withShortcutsLock(async () => {
     assertStorageReady()
-    const isCurrent = (): boolean => {
-      const current = currentShortcuts.find(item => item.id === record.key.slice('icon:'.length))
-      return current?.url === expectedUrl && generationFor(current.id) === expectedGeneration
-    }
-    if (!isCurrent()) return false
-    await putAsset(record)
-    if (!isCurrent()) return false
     const id = record.key.slice('icon:'.length)
-    const current = currentShortcuts.find(item => item.id === id)
-    if (!current) return false
-    if (current.iconKey !== record.key) {
-      const next = currentShortcuts.map(item => item.id === id ? { ...item, iconKey: record.key, updatedAt: Date.now() } : item)
-      await saveShortcuts(next)
-      currentShortcuts = next
-    }
+    const latest = await loadShortcuts()
+    const current = latest.find(item => item.id === id)
+    if (!current || current.url !== expectedUrl || generationFor(id) !== expectedGeneration) return false
+    if (onlyIfMissing && current.iconKey !== null) return false
+    await putAsset(record)
+    const updatedAt = Date.now()
+    const next = latest.map(item => item.id === id ? { ...item, iconKey: record.key, updatedAt } : item)
+    await saveShortcuts(next)
+    currentShortcuts = next
     render()
     return true
   })
 }
 
-function persistFavicon(id: string, url: string): Promise<void> {
-  const taskKey = `${id}:${url}`
+function persistFavicon(id: string, url: string, onlyIfMissing = false): Promise<void> {
+  const taskKey = `${id}:${url}:${onlyIfMissing ? 'auto' : 'manual'}`
   const active = iconTasks.get(taskKey)
   if (active) return active
   const task = (async () => {
     assertStorageReady()
     const before = currentShortcuts.find(item => item.id === id)
     if (!before || before.url !== url) return
+    if (onlyIfMissing && before.iconKey !== null) return
     const generation = generationFor(id)
     const record = await captureFavicon(id, url)
-    const saved = await commitIcon(record, url, generation)
+    const saved = await commitIcon(record, url, generation, onlyIfMissing)
     if (saved) await prepareDialogIcon(currentShortcuts.find(item => item.id === id) ?? null)
   })()
   iconTasks.set(taskKey, task)
@@ -140,7 +155,7 @@ function persistFavicon(id: string, url: string): Promise<void> {
 async function refreshIcon(id: string): Promise<void> {
   const shortcut = currentShortcuts.find(item => item.id === id)
   if (!shortcut) throw new Error('快捷方式已不存在')
-  await persistFavicon(id, shortcut.url)
+  await persistFavicon(id, shortcut.url, false)
 }
 
 async function uploadIcon(id: string, file: File): Promise<void> {
@@ -221,8 +236,9 @@ async function changeSearchSuggestionsRequestedState(enabled: boolean): Promise<
 
 async function commitShortcutSave(id: string | null, input: ShortcutInput): Promise<void> {
   assertStorageReady()
-  const previous = id ? currentShortcuts.find(item => item.id === id) : null
-  const next = id ? updateShortcut(id, input, currentShortcuts) : createShortcut(input, currentShortcuts)
+  const latest = await loadShortcuts()
+  const previous = id ? latest.find(item => item.id === id) : null
+  const next = id ? updateShortcut(id, input, latest) : createShortcut(input, latest)
   await saveShortcuts(next)
   if (id) invalidateIconTasks(id)
   currentShortcuts = next
@@ -236,12 +252,13 @@ async function commitShortcutSave(id: string | null, input: ShortcutInput): Prom
 }
 
 async function saveShortcut(id: string | null, input: ShortcutInput): Promise<void> {
-  await serializeShortcuts(() => commitShortcutSave(id, input))
+  await withShortcutsLock(() => commitShortcutSave(id, input))
 }
 
 async function commitShortcutDelete(id: string): Promise<void> {
   assertStorageReady()
-  const next = removeShortcut(id, currentShortcuts)
+  const latest = await loadShortcuts()
+  const next = removeShortcut(id, latest)
   await saveShortcuts(next)
   invalidateIconTasks(id)
   currentShortcuts = next
@@ -254,13 +271,14 @@ async function commitShortcutDelete(id: string): Promise<void> {
 }
 
 async function deleteShortcut(id: string): Promise<void> {
-  await serializeShortcuts(() => commitShortcutDelete(id))
+  await withShortcutsLock(() => commitShortcutDelete(id))
 }
 
 async function reorderShortcut(id: string, targetIndex: number): Promise<void> {
-  await serializeShortcuts(async () => {
+  await withShortcutsLock(async () => {
     assertStorageReady()
-    const next = moveShortcut(currentShortcuts, id, targetIndex)
+    const latest = await loadShortcuts()
+    const next = moveShortcut(latest, id, targetIndex)
     await saveShortcuts(next)
     currentShortcuts = next
     render()
@@ -268,9 +286,10 @@ async function reorderShortcut(id: string, targetIndex: number): Promise<void> {
 }
 
 async function syncDefaultSites(): Promise<void> {
-  const result = await serializeShortcuts(async () => {
+  const result = await withShortcutsLock(async () => {
     assertStorageReady()
-    const imported = await readDefaultSites(currentShortcuts)
+    const latest = await loadShortcuts()
+    const imported = await readDefaultSites(latest)
     if (imported.addedItems.length > 0) {
       await saveShortcuts(imported.shortcuts)
       currentShortcuts = imported.shortcuts
@@ -356,7 +375,10 @@ async function bootstrap(): Promise<void> {
     syncThemeControls(currentSettings.theme)
     render()
     try {
-      await reconcileAssets(currentShortcuts, currentSettings)
+      await withShortcutsLock(async () => {
+        const [latestShortcuts, latestSettings] = await Promise.all([loadShortcuts(), loadSettings()])
+        await reconcileAssets(latestShortcuts, latestSettings)
+      })
     } catch (error) {
       console.warn('本地资产对账未完成', error)
     }
@@ -430,10 +452,27 @@ bindThemeControls(changeTheme)
 window.addEventListener('startly:shortcut-saved', event => {
   const detail = (event as CustomEvent<{ id: string; url: string; iconKey: string | null; urlChanged: boolean }>).detail
   if (!detail.urlChanged && detail.iconKey) return
-  void persistFavicon(detail.id, detail.url).catch(error => console.warn('自动图标获取失败', error))
+  void persistFavicon(detail.id, detail.url, true).catch(error => console.warn('自动图标获取失败', error))
 })
 window.addEventListener('startly:theme-change', () => {
   void refreshBackground().catch(error => console.warn('系统主题背景更新失败', error))
+})
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area !== 'local' || !changes[SHORTCUTS_KEY] || !storageReady) return
+  const incoming = parseShortcuts(changes[SHORTCUTS_KEY].newValue)
+  if (sameShortcuts(currentShortcuts, incoming)) return
+  const incomingById = new Map(incoming.map(item => [item.id, item]))
+  for (const prev of currentShortcuts) {
+    const nextItem = incomingById.get(prev.id)
+    if (!nextItem || nextItem.url !== prev.url) invalidateIconTasks(prev.id)
+  }
+  currentShortcuts = incoming
+  render()
+  for (const shortcut of currentShortcuts) {
+    if (!shortcut.iconKey) {
+      void persistFavicon(shortcut.id, shortcut.url, true).catch(error => console.warn('跨页同步补取图标失败', error))
+    }
+  }
 })
 const stopWatchingTheme = watchSystemTheme(() => pendingTheme ?? currentSettings.theme)
 window.addEventListener('pagehide', () => {
@@ -447,7 +486,7 @@ syncSearchSettingsControls(currentSettings, searchFeature.historyStore.getEntrie
 if (storageReady) {
   for (const shortcut of currentShortcuts) {
     if (!shortcut.iconKey) {
-      void persistFavicon(shortcut.id, shortcut.url).catch(error => console.warn('启动补取图标失败', error))
+      void persistFavicon(shortcut.id, shortcut.url, true).catch(error => console.warn('启动补取图标失败', error))
     }
   }
 }

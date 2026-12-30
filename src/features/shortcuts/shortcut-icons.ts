@@ -1,6 +1,7 @@
 import type { Shortcut } from '../../types'
 import { normalizeHttpUrl, titleFromUrl } from '../../shared/validation'
-import { processIconBlob, processIconFile } from '../../shared/images'
+import { captureFavicon, faviconUrl } from '../../shared/favicon'
+import { processIconFile } from '../../shared/images'
 import { createObjectUrl, revokeObjectUrls } from '../../shared/object-urls'
 import { getAsset } from '../../storage/assets'
 import { getOpenShortcutId, setIconStatus, updateDialogIcon } from './shortcut-dialog'
@@ -9,21 +10,7 @@ const ICON_SCOPE = 'shortcut-icons'
 const DIALOG_SCOPE = 'dialog-icon'
 let hydrationVersion = 0
 
-export function faviconUrl(pageUrl: string): string {
-  const url = new URL(chrome.runtime.getURL('/_favicon/'))
-  url.searchParams.set('pageUrl', pageUrl)
-  url.searchParams.set('size', '256')
-  return url.toString()
-}
-
-export async function captureFavicon(shortcutId: string, pageUrl: string) {
-  const response = await fetch(faviconUrl(pageUrl), { signal: AbortSignal.timeout(8000) })
-  if (!response.ok) throw new Error(`图标请求失败：${response.status}`)
-  const sourceBlob = await response.blob()
-  return processIconBlob(sourceBlob, shortcutId)
-}
-
-export { processIconFile }
+export { captureFavicon, faviconUrl, processIconFile }
 
 export async function resolveAssetUrl(key: string | null, scope = 'shared'): Promise<string | null> {
   if (!key) return null

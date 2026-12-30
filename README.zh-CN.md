@@ -11,6 +11,7 @@
 - **网页搜索**：支持 Google、Bing 和百度；`Enter` 当前页搜索，`⌘/Ctrl + Enter` 新标签页搜索。
 - **本地最近搜索**：默认开启，最多保存 10 条到 `chrome.storage.local`，自动去重并跨 Startly 标签页同步；支持单条删除和全部清除。关闭“保存最近搜索”只停止记录新关键词，不清除已有记录。无痕模式不持久化最近搜索。
 - **可选联网搜索建议**：默认关闭，需在设置中主动开启“联网搜索建议”并授权可选主机权限后才会启用，仅在使用 Google 引擎时生效。开启后输入内容会在正式提交前发送给 Google 获取联想词；关闭会取消在途请求、清空内存缓存并撤销可选权限。无痕模式不请求预测。
+- **快捷加入收藏**：点击工具栏 Startly 图标或按 `Alt+Shift+S`（若与系统或其他扩展快捷键冲突，可在 `chrome://extensions/shortcuts` 中自定义）打开轻量弹窗，将当前网页追加到新标签页收藏列表末尾，自动抓取并更新本地图标，且实时同步到已打开的新标签页。已收藏页面支持修改名称（保留现有自定义或已缓存图标，仅在点击“更新图标”时替换）、一键更新图标或移出收藏。
 - **网站快捷方式**：支持新增、编辑、删除、拖拽排序、键盘排序，最多保存 100 个网站。
 - **持久化图标**：通过 Chrome 图标服务获取，压缩后存入 IndexedDB，也支持手动上传图标。
 - **书签快捷访问**：在弹层中展示书签栏，支持文件夹导航、范围内搜索、实时更新和书签管理器入口。Startly 只读取书签。
@@ -61,6 +62,7 @@ npm run build
 | 清除全部最近搜索 | 点击面板中的**全部清除**，或点击**设置 → 搜索 → 清除最近搜索** |
 | 收起面板但不搜索 | 按 `Esc`（保留输入文字与焦点）或 `Tab`（收起面板并移动焦点） |
 | 开关最近搜索或联网建议 | 打开**设置 → 搜索**，切换**保存最近搜索**或**联网搜索建议** |
+| 快捷收藏当前页面 | 点击工具栏 Startly 图标或按 `Alt+Shift+S`（可在 `chrome://extensions/shortcuts` 修改），确认名称后按 `Enter` 加入 |
 | 添加网站 | 点击**添加网站** |
 | 编辑或删除网站 | 点击卡片上的 `···` 按钮 |
 | 调整网站顺序 | 开启快捷方式管理后拖拽，或使用编辑器中的前移/后移 |
@@ -92,9 +94,10 @@ Startly 没有账号、分析统计、后端、远程配置或远程运行时代
 | `favicon` | 显示并持久化网站图标 |
 | `topSites` | 手动导入 Chrome 常用网站 |
 | `bookmarks` | 展示和搜索书签栏；Startly 不编辑书签 |
+| `activeTab` | 用户打开收藏弹窗时读取当前标签页标题、网址及内联图标预览，用于快捷加入新标签页收藏 |
 | `https://suggestqueries.google.com/*`（可选主机权限，optional host permission） | 仅在用户主动开启“联网搜索建议”后请求，用于获取 Google 联想建议；关闭开关时撤销该权限 |
 
-不申请必需的主机权限、`tabs`、`history` 或无限存储权限（`https://suggestqueries.google.com/*` 仅为默认未授予的可选权限）。`chrome.tabs.create()` 只打开 URL，不需要 `tabs` 权限。
+不申请必需的主机权限、`tabs`、`history`、`contextMenus` 或无限存储权限（`https://suggestqueries.google.com/*` 仅为默认未授予的可选权限）。`chrome.tabs.create()` 只打开 URL，不需要 `tabs` 权限。
 
 ## 开发
 
@@ -112,10 +115,12 @@ npm run preview  # 预览生产 Web 构建
 public/                 Manifest、图标和内置背景
 src/features/           搜索、书签、快捷方式、主题和背景
 src/newtab/             应用入口与模块组合
+src/popup/              快捷收藏弹窗入口
 src/storage/            Chrome Storage 与 IndexedDB 持久化
-src/shared/             校验、图片处理和 Object URL 工具
+src/shared/             校验、图片处理、Favicon 和 Object URL 工具
 src/styles/             主题变量与组件样式
-newtab.html             扩展页面与原生 UI 元素
+newtab.html             扩展新标签页与原生 UI 元素
+popup.html              工具栏快捷收藏弹窗
 design/                 UI 原型与截图
 docs/                   设计与实施文档
 ```
