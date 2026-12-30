@@ -132,7 +132,7 @@ async function commitIcon(
 }
 
 function persistFavicon(id: string, url: string, onlyIfMissing = false): Promise<void> {
-  const taskKey = `${id}:${url}`
+  const taskKey = `${id}:${url}:${onlyIfMissing ? 'auto' : 'manual'}`
   const active = iconTasks.get(taskKey)
   if (active) return active
   const task = (async () => {

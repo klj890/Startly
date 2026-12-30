@@ -158,16 +158,14 @@ async function openNewTab(): Promise<void> {
   }
 }
 
-async function resyncFromStorage(): Promise<void> {
+async function resyncFromStorage(preserveTitle = false): Promise<void> {
   if (!normalizedUrl) return
   try {
     const shortcuts = await loadShortcuts()
     totalShortcuts = shortcuts.length
     existing = findShortcutByUrl(shortcuts, normalizedUrl)
-    if (!existing) {
-      titleInput.value = sanitizeTabTitle(tabTitle, normalizedUrl)
-    } else {
-      titleInput.value = existing.title
+    if (!preserveTitle) {
+      titleInput.value = existing ? existing.title : sanitizeTabTitle(tabTitle, normalizedUrl)
     }
     syncViewState()
     await renderPreviewIcon(titleInput.value)
@@ -284,7 +282,7 @@ form.addEventListener('submit', async event => {
       showStatus('当前收藏信息未变化。', 'neutral')
     }
   } catch (error) {
-    await resyncFromStorage()
+    await resyncFromStorage(true)
     showStatus(error instanceof Error ? error.message : '保存失败，请重试。', 'error')
   } finally {
     setBusy(false)
