@@ -53,7 +53,7 @@ export interface SaveFavoriteOptions {
   url: string
   title?: string
   fallbackFavIconUrl?: string | null
-  refreshIcon?: boolean
+  refreshIcon?: boolean | 'if-missing'
   updateTitleIfExists?: boolean
 }
 
@@ -67,10 +67,10 @@ export interface SaveFavoriteResult {
 export async function saveOrUpdateFavorite(options: SaveFavoriteOptions): Promise<SaveFavoriteResult> {
   const url = normalizeHttpUrl(options.url)
   const title = normalizeTitle(sanitizeTabTitle(options.title, url))
-  const shouldRefreshIcon = options.refreshIcon !== false
+  const refreshMode = options.refreshIcon ?? 'if-missing'
 
   let capturedRecord: AssetRecord | null = null
-  if (shouldRefreshIcon) {
+  if (refreshMode !== false) {
     try {
       capturedRecord = await captureFavicon('pending', url, options.fallbackFavIconUrl)
     } catch {
@@ -112,10 +112,11 @@ export async function saveOrUpdateFavorite(options: SaveFavoriteOptions): Promis
     }
 
     const titleChanged = Boolean(options.updateTitleIfExists) && existing.title !== title
+    const allowIconWrite = refreshMode === true || (refreshMode === 'if-missing' && !existing.iconKey)
     let iconWritten = false
     let nextIconKey = existing.iconKey
 
-    if (shouldRefreshIcon && capturedRecord) {
+    if (allowIconWrite && capturedRecord) {
       const record: AssetRecord = { ...capturedRecord, key: `icon:${existing.id}` }
       try {
         await putAsset(record)

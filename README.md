@@ -11,7 +11,7 @@ A calm, local-first Chrome new tab with web search, website shortcuts, bookmarks
 - **Web search** with Google, Bing, and Baidu. Press `Enter` to search in the current tab or `⌘/Ctrl + Enter` to open a new tab.
 - **Local search history** enabled by default with up to 10 recent queries stored in `chrome.storage.local`, deduplicated, synced across Startly tabs, with per-item delete and clear-all. Disabling **保存最近搜索** (Save recent searches) stops new entries without deleting existing ones. Incognito contexts never persist history.
 - **Optional Google search suggestions** disabled by default. Enabling **联网搜索建议** (Search suggestions online) requests the optional host permission `https://suggestqueries.google.com/*` and sends in-progress input to Google before you submit. It only runs with the Google engine (never in incognito), and turning it off cancels pending requests, clears the memory cache, and removes the permission.
-- **Quick-add favorites**: Click the toolbar Startly icon or press `Alt+Shift+S` to open a compact popup that appends the current page to the end of your New Tab shortcuts, automatically captures and updates its local favicon, and syncs live to open New Tab pages. Existing favorites can be renamed, have their icon refreshed, or be removed.
+- **Quick-add favorites**: Click the toolbar Startly icon or press `Alt+Shift+S` (customizable at `chrome://extensions/shortcuts` if it conflicts with another shortcut) to open a compact popup that appends the current page to the end of your New Tab shortcuts, automatically captures and updates its local favicon, and syncs live to open New Tab pages. Existing favorites can be renamed (preserving any custom or cached icon unless you click **更新图标**), have their icon refreshed, or be removed.
 - **Website shortcuts** with add, edit, delete, drag-and-drop ordering, keyboard ordering, and a 100-site limit.
 - **Persistent icons** fetched through Chrome's favicon service, compressed, and stored locally in IndexedDB. Custom icon upload is supported.
 - **Bookmark access** with a popover for the bookmarks bar, folder navigation, scoped search, live updates, and a bookmark manager shortcut. Bookmarks are read-only in Startly.
@@ -62,7 +62,7 @@ The repository does not contain your browser shortcuts, bookmarks, icons, backgr
 | Clear all recent searches | Click **全部清除** in the list or **Settings → 搜索 → 清除最近搜索** |
 | Close the list without searching | Press `Esc` (keeps input text and focus) or `Tab` (closes list and moves focus) |
 | Toggle search history or online suggestions | Open **Settings → 搜索** (**保存最近搜索** / **联网搜索建议**) |
-| Quick-add current page | Click the Startly toolbar icon or press `Alt+Shift+S`, confirm the title, and press `Enter` |
+| Quick-add current page | Click the Startly toolbar icon or press `Alt+Shift+S` (editable at `chrome://extensions/shortcuts`), confirm the title, and press `Enter` |
 | Add a website | Click **Add website** |
 | Edit or delete a website | Open the card's `···` button |
 | Reorder websites | Enable shortcut management and drag cards, or use the editor's move controls |

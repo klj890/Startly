@@ -5,7 +5,7 @@ import '../styles/bookmarks.css'
 import '../styles/search.css'
 import { defaultSettings, type AssetRecord, type SearchEngine, type Settings, type Shortcut, type ThemeMode } from '../types'
 import type { BackgroundFit } from '../types'
-import { loadAppData, loadShortcuts, saveSettings, saveShortcuts, SHORTCUTS_KEY } from '../storage/local'
+import { loadAppData, loadSettings, loadShortcuts, saveSettings, saveShortcuts, SHORTCUTS_KEY } from '../storage/local'
 import { deleteAsset, putAsset, reconcileAssets } from '../storage/assets'
 import { applyTheme, resolveTheme, watchSystemTheme } from '../features/theme/theme'
 import { bindThemeControls, syncThemeControls } from '../features/theme/theme-controls'
@@ -108,13 +108,19 @@ function sameShortcuts(a: Shortcut[], b: Shortcut[]): boolean {
   })
 }
 
-async function commitIcon(record: AssetRecord, expectedUrl: string, expectedGeneration: number): Promise<boolean> {
+async function commitIcon(
+  record: AssetRecord,
+  expectedUrl: string,
+  expectedGeneration: number,
+  onlyIfMissing = false
+): Promise<boolean> {
   return withShortcutsLock(async () => {
     assertStorageReady()
     const id = record.key.slice('icon:'.length)
     const latest = await loadShortcuts()
     const current = latest.find(item => item.id === id)
     if (!current || current.url !== expectedUrl || generationFor(id) !== expectedGeneration) return false
+    if (onlyIfMissing && current.iconKey !== null) return false
     await putAsset(record)
     const updatedAt = Date.now()
     const next = latest.map(item => item.id === id ? { ...item, iconKey: record.key, updatedAt } : item)
@@ -125,7 +131,7 @@ async function commitIcon(record: AssetRecord, expectedUrl: string, expectedGene
   })
 }
 
-function persistFavicon(id: string, url: string): Promise<void> {
+function persistFavicon(id: string, url: string, onlyIfMissing = false): Promise<void> {
   const taskKey = `${id}:${url}`
   const active = iconTasks.get(taskKey)
   if (active) return active
@@ -133,9 +139,10 @@ function persistFavicon(id: string, url: string): Promise<void> {
     assertStorageReady()
     const before = currentShortcuts.find(item => item.id === id)
     if (!before || before.url !== url) return
+    if (onlyIfMissing && before.iconKey !== null) return
     const generation = generationFor(id)
     const record = await captureFavicon(id, url)
-    const saved = await commitIcon(record, url, generation)
+    const saved = await commitIcon(record, url, generation, onlyIfMissing)
     if (saved) await prepareDialogIcon(currentShortcuts.find(item => item.id === id) ?? null)
   })()
   iconTasks.set(taskKey, task)
@@ -148,7 +155,7 @@ function persistFavicon(id: string, url: string): Promise<void> {
 async function refreshIcon(id: string): Promise<void> {
   const shortcut = currentShortcuts.find(item => item.id === id)
   if (!shortcut) throw new Error('快捷方式已不存在')
-  await persistFavicon(id, shortcut.url)
+  await persistFavicon(id, shortcut.url, false)
 }
 
 async function uploadIcon(id: string, file: File): Promise<void> {
@@ -369,8 +376,8 @@ async function bootstrap(): Promise<void> {
     render()
     try {
       await withShortcutsLock(async () => {
-        const latestShortcuts = await loadShortcuts()
-        await reconcileAssets(latestShortcuts, currentSettings)
+        const [latestShortcuts, latestSettings] = await Promise.all([loadShortcuts(), loadSettings()])
+        await reconcileAssets(latestShortcuts, latestSettings)
       })
     } catch (error) {
       console.warn('本地资产对账未完成', error)
@@ -445,7 +452,7 @@ bindThemeControls(changeTheme)
 window.addEventListener('startly:shortcut-saved', event => {
   const detail = (event as CustomEvent<{ id: string; url: string; iconKey: string | null; urlChanged: boolean }>).detail
   if (!detail.urlChanged && detail.iconKey) return
-  void persistFavicon(detail.id, detail.url).catch(error => console.warn('自动图标获取失败', error))
+  void persistFavicon(detail.id, detail.url, true).catch(error => console.warn('自动图标获取失败', error))
 })
 window.addEventListener('startly:theme-change', () => {
   void refreshBackground().catch(error => console.warn('系统主题背景更新失败', error))
@@ -463,7 +470,7 @@ chrome.storage.onChanged.addListener((changes, area) => {
   render()
   for (const shortcut of currentShortcuts) {
     if (!shortcut.iconKey) {
-      void persistFavicon(shortcut.id, shortcut.url).catch(error => console.warn('跨页同步补取图标失败', error))
+      void persistFavicon(shortcut.id, shortcut.url, true).catch(error => console.warn('跨页同步补取图标失败', error))
     }
   }
 })
@@ -479,7 +486,7 @@ syncSearchSettingsControls(currentSettings, searchFeature.historyStore.getEntrie
 if (storageReady) {
   for (const shortcut of currentShortcuts) {
     if (!shortcut.iconKey) {
-      void persistFavicon(shortcut.id, shortcut.url).catch(error => console.warn('启动补取图标失败', error))
+      void persistFavicon(shortcut.id, shortcut.url, true).catch(error => console.warn('启动补取图标失败', error))
     }
   }
 }

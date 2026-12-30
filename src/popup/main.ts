@@ -47,6 +47,7 @@ let tabFavIconUrl: string | null = null
 let existing: Shortcut | null = null
 let totalShortcuts = 0
 let busy = false
+let previewVersion = 0
 
 function showStatus(message: string, tone: 'neutral' | 'success' | 'error' = 'neutral'): void {
   statusBanner.textContent = message
@@ -85,21 +86,26 @@ function renderIconImage(primaryUrl: string, title: string, secondaryUrl: string
 
 async function renderPreviewIcon(title: string): Promise<void> {
   if (!normalizedUrl) return
-  revokeObjectUrls(ICON_SCOPE)
+  const version = ++previewVersion
   const localDataFallback = tabFavIconUrl?.startsWith('data:image/') ? tabFavIconUrl : null
   const chromeFavicon = faviconUrl(normalizedUrl)
 
   if (existing?.iconKey) {
     try {
       const record = await getAsset(existing.iconKey)
+      if (version !== previewVersion) return
       if (record) {
+        revokeObjectUrls(ICON_SCOPE)
         renderIconImage(createObjectUrl(ICON_SCOPE, record.blob), title, chromeFavicon)
         return
       }
     } catch {
+      if (version !== previewVersion) return
       // Fallback to Chrome favicon preview
     }
   }
+  if (version !== previewVersion) return
+  revokeObjectUrls(ICON_SCOPE)
   renderIconImage(chromeFavicon, title, localDataFallback)
 }
 
@@ -152,7 +158,26 @@ async function openNewTab(): Promise<void> {
   }
 }
 
+async function resyncFromStorage(): Promise<void> {
+  if (!normalizedUrl) return
+  try {
+    const shortcuts = await loadShortcuts()
+    totalShortcuts = shortcuts.length
+    existing = findShortcutByUrl(shortcuts, normalizedUrl)
+    if (!existing) {
+      titleInput.value = sanitizeTabTitle(tabTitle, normalizedUrl)
+    } else {
+      titleInput.value = existing.title
+    }
+    syncViewState()
+    await renderPreviewIcon(titleInput.value)
+  } catch (error) {
+    console.warn('重新同步收藏状态失败', error)
+  }
+}
+
 async function bootstrap(): Promise<void> {
+  applyTheme('system')
   try {
     const settings = await loadSettings()
     themeMode = settings.theme
@@ -210,6 +235,7 @@ async function bootstrap(): Promise<void> {
 
 titleInput.addEventListener('input', () => {
   titleError.textContent = ''
+  titleInput.setAttribute('aria-invalid', 'false')
 })
 
 form.addEventListener('submit', async event => {
@@ -221,10 +247,12 @@ form.addEventListener('submit', async event => {
     title = normalizeTitle(titleInput.value)
   } catch (error) {
     titleError.textContent = error instanceof Error ? error.message : '网站名称无效'
+    titleInput.setAttribute('aria-invalid', 'true')
     titleInput.focus()
     return
   }
 
+  titleInput.setAttribute('aria-invalid', 'false')
   clearStatus()
   setBusy(true)
   try {
@@ -232,7 +260,7 @@ form.addEventListener('submit', async event => {
       url: normalizedUrl,
       title,
       fallbackFavIconUrl: tabFavIconUrl,
-      refreshIcon: true,
+      refreshIcon: existing?.iconKey ? false : 'if-missing',
       updateTitleIfExists: true
     })
     existing = result.shortcut
@@ -247,15 +275,20 @@ form.addEventListener('submit', async event => {
         result.iconCaptured ? '已加入 Startly 收藏，图标已保存。' : '已加入收藏，图标将在打开新标签页时自动补取。',
         'success'
       )
-    } else if (result.iconCaptured) {
-      showStatus('已更新收藏与图标，已同步到新标签页。', 'success')
+    } else if (result.status === 'updated') {
+      showStatus(
+        result.iconCaptured ? '已更新收藏与图标，已同步到新标签页。' : '已更新网站名称，已同步到新标签页。',
+        'success'
+      )
     } else {
-      showStatus('已更新收藏信息。', 'success')
+      showStatus('当前收藏信息未变化。', 'neutral')
     }
   } catch (error) {
+    await resyncFromStorage()
     showStatus(error instanceof Error ? error.message : '保存失败，请重试。', 'error')
   } finally {
     setBusy(false)
+    titleInput.focus()
   }
 })
 
@@ -271,9 +304,12 @@ refreshButton.addEventListener('click', async () => {
     await renderPreviewIcon(existing.title)
     showStatus('图标已更新并同步到新标签页。', 'success')
   } catch (error) {
+    await resyncFromStorage()
     showStatus(error instanceof Error ? error.message : '图标更新失败，保留现有图标。', 'error')
   } finally {
     setBusy(false)
+    if (!refreshButton.hidden) refreshButton.focus()
+    else titleInput.focus()
   }
 })
 
@@ -290,11 +326,12 @@ removeButton.addEventListener('click', async () => {
     syncViewState()
     await renderPreviewIcon(restoredTitle)
     showStatus('已从新标签页收藏中移除。', 'neutral')
-    titleInput.focus()
   } catch (error) {
+    await resyncFromStorage()
     showStatus(error instanceof Error ? error.message : '移除失败，请重试。', 'error')
   } finally {
     setBusy(false)
+    titleInput.focus()
   }
 })
 
